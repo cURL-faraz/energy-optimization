@@ -21,8 +21,9 @@ The constraints allow `c_t > 0` and `d_t > 0` in the same hour. Doing both loses
 incentive to do it, **but this is not a mathematical guarantee for every instance**: in degenerate cases
 an optimal solution with simultaneous operation can exist with the same cost, and in variants (e.g.
 negative prices or a forced-consumption requirement) it could even be strictly beneficial in the model
-though physically impossible. Excluding it exactly would require binary variables (MILP), which this
-project intentionally does not use.
+though physically impossible. This formulation does not enforce mutually exclusive charging and
+discharging; exact either/or operation would require binary variables (a MILP), which this project
+intentionally does not use.
 
 **What we did:** `src/analysis.py::simultaneous_charge_discharge` checks every hour of every computed
 solution with tolerance 1e-6, and the result is written to `results/optimization_results.json`

@@ -8,6 +8,7 @@ from src.analysis import baselines, simultaneous_charge_discharge, validate
 from src.data import build_24h, build_6h, write_csvs
 from src.export import RESULTS_DIR, export_all
 from src.model import build_model
+from src.simplex import run_six_hour_demo
 from src.solve import solve
 
 
@@ -25,17 +26,13 @@ def main() -> None:
     val24, val6 = validate(model24, ds24), validate(model6, ds6)
     base24, base6 = baselines(model24, ds24), baselines(model6, ds6)
 
-    try:
-        from src.simplex import run_six_hour_demo
-    except ModuleNotFoundError as err:   # only a missing simplex module is tolerated
-        if err.name != "src.simplex":
-            raise
-        run_six_hour_demo = None
-        print("src/simplex.py not available -- skipping manual simplex demo")
-    if run_six_hour_demo is not None:
-        run_six_hour_demo(model6, RESULTS_DIR / "simplex_iterations.json")
+    # Manual (exact tableau) simplex is a required deliverable: any failure stops
+    # the pipeline. Old outputs are deleted first so they can never be reused.
+    for stale in ("simplex_iterations.json", "simplex_initial_exact.json"):
+        (RESULTS_DIR / stale).unlink(missing_ok=True)
+    simplex6 = run_six_hour_demo(model6, RESULTS_DIR / "simplex_iterations.json")
 
-    export_all(model24, ds24, ipm24, model6, ds6, val24, val6, base24, base6)
+    export_all(model24, ds24, ipm24, model6, ds6, val24, val6, base24, base6, simplex6)
 
     print(f"24h optimum  highs-ds  = {ds24.objective:.6f} EUR  (nit={ds24.nit})")
     print(f"             highs-ipm = {ipm24.objective:.6f} EUR  (nit={ipm24.nit}, |diff|={diff:.2e})")
