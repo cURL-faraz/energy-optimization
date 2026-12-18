@@ -1,0 +1,37 @@
+# Publishes the Reveal.js presentation (presentation/) to GitHub Pages.
+# The deck is static and self-contained: results.js and all libraries are
+# committed, so no build step is needed. Re-run `python run_all.py` and
+# commit before pushing if the model or data change.
+name: Deploy presentation to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "presentation/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: presentation
+      - id: deployment
+        uses: actions/deploy-pages@v5
