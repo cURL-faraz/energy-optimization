@@ -1,0 +1,41 @@
+# Assumptions and Limitations
+
+The model is deliberately a **pure linear program**: no binary or integer variables are used.
+Each assumption below is stated with its consequence and how the project checks or discloses it.
+
+| Assumption | Why it is made | Consequence / what would change |
+|---|---|---|
+| **Perfect 24 h forecast** of demand, solar and price | Deterministic LP; focus of the course | Real operation needs forecasts; errors would require re-optimisation (rolling horizon) or stochastic/robust models. |
+| **Hourly resolution** | One period = 1 h, so kWh per period = average kW | Sub-hourly peaks and power limits within the hour are not represented. |
+| **Constant efficiencies** η_c = η_d = 0.95 | Keeps dynamics linear | Real efficiency depends on power and state of charge. |
+| **No self-discharge**, no degradation cost | No objective term other than grid cost (as specified) | Battery cycling looks "free" apart from round-trip losses; adding a degradation cost p_deg·(c_t+d_t) would keep the LP linear but was intentionally not added. |
+| **No grid export / no feed-in revenue** | Building only buys electricity | Surplus solar must be stored or curtailed (r_t < A_t). |
+| **Demand met exactly** (no unmet load) | Energy balance is an equality | Infeasible if supply limits could not cover demand — not the case here because grid purchase is unlimited. |
+| **Unlimited grid connection**, energy-only tariff | No demand charge, no import limit | A demand charge (cost on max g_t) is still LP-representable via an auxiliary variable, but was not added. |
+| **Terminal energy = initial energy** (S_0 = 10 kWh) | Prevents using pre-stored energy for free | Results depend on S_0; a different end-of-day value of stored energy would change the schedule. |
+| **Synthetic data (EUR)** | Reproducibility; no claim about any real market | Numbers illustrate the method, not a specific building or tariff. |
+
+## Simultaneous charging and discharging
+The constraints allow `c_t > 0` and `d_t > 0` in the same hour. Doing both loses energy
+(round trip η_cη_d ≈ 0.9025). Because curtailment is free and prices are positive there is usually no
+incentive to do it, **but this is not a mathematical guarantee for every instance**: in degenerate cases
+an optimal solution with simultaneous operation can exist with the same cost, and in variants (e.g.
+negative prices or a forced-consumption requirement) it could even be strictly beneficial in the model
+though physically impossible. Excluding it exactly would require binary variables (MILP), which this
+project intentionally does not use.
+
+**What we did:** `src/analysis.py::simultaneous_charge_discharge` checks every hour of every computed
+solution with tolerance 1e-6, and the result is written to `results/optimization_results.json`
+(`simultaneous_charge_discharge`) and shown in the presentation. For the data in this project the
+list is empty for both the 24 h and 6 h instances (see the generated file). Had it been non-empty we
+would have reported the hours rather than deleting the values.
+
+## Duals / shadow prices
+Shadow prices are derivatives of the optimal cost: valid only for small changes that keep the optimal
+basis optimal. Where the optimum is degenerate the optimal dual is not unique; HiGHS reports one
+optimal dual solution (the exact tableau for 6 h reproduces the same one).
+
+## Solver vs. hand method
+HiGHS (`highs-ds`) applies presolve and its own internal basis, scaling and pivoting strategies.
+Its iteration count is not comparable with the number of Bland pivots of the manual 6-hour tableau (`n_iterations` in `results/simplex_iterations.json`), and a
+solver run does not demonstrate simplex steps — the demonstration is `src/simplex.py`.

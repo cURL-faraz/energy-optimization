@@ -1,0 +1,6 @@
+Vendored offline copies (npm, copied from dist/):
+reveal.js 6.0.2 (MIT)
+katex 0.19.1 (MIT)
+plotly.js-dist-min 4.3.1 (MIT)
+@highlightjs/cdn-assets 11.13.0 (BSD-3-Clause)
+@fontsource/ibm-plex-sans, @fontsource/ibm-plex-mono (OFL-1.1)
