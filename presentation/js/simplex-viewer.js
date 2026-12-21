@@ -1,4 +1,6 @@
 /* Iteration navigator for the exact six-hour primal simplex (Bland's rule).
+   Classroom tableau layout: one row per basic variable, one column per variable
+   plus RHS (and the ratio test), and a labelled objective row (reduced costs, z).
    Data: window.RESULTS.simplex (written by src/simplex.py via run_all.py).
    Navigation uses buttons only, so Reveal's keyboard shortcuts are untouched. */
 (function () {
@@ -12,25 +14,52 @@
     return e;
   }
 
-  /* tableau with basic rows x chosen columns, plus RHS, optional ratio column and z-row */
-  function tableauHTML(tab, columns, opts) {
+  var GROUPS = [['g', 'g'], ['r', 'r'], ['c', 'c'], ['d', 'd'], ['s', 's'],
+    ['\u03c3solar', '\u03c3<sup>r</sup>'], ['\u03c3soc', '\u03c3<sup>s</sup>'], ['\u03c3charge', '\u03c3<sup>c</sup>'], ['\u03c3discharge', '\u03c3<sup>d</sup>']];
+  function groupOf(name) {
+    for (var g = 0; g < GROUPS.length; g++) {
+      var p = GROUPS[g][0];
+      if (name.indexOf(p.length === 1 ? p + '_' : p + '[') === 0) return g;
+    }
+    return -1;
+  }
+
+  /* full tableau: basic rows x all variable columns + RHS (+ ratio), objective row last */
+  function tableauHTML(tab, opts) {
     opts = opts || {};
     var cols = R.simplex.standard_form.columns;
-    var idx = columns.map(function (c) { return cols.indexOf(c); });
-    var h = ['<table class="tab"><thead><tr><th>basis</th>'];
-    columns.forEach(function (c) {
-      h.push('<th' + (c === opts.entering ? ' class="pcol"' : '') + '>' + F.varHTML(c) + '</th>');
+    var inB = {};
+    tab.basis.forEach(function (b) { inB[b] = true; });
+
+    // group header row (variable families)
+    var spans = [];
+    cols.forEach(function (c) {
+      var g = groupOf(c);
+      if (spans.length && spans[spans.length - 1].g === g) spans[spans.length - 1].n++;
+      else spans.push({ g: g, n: 1 });
+    });
+    var h = ['<table class="tab classroom"><thead><tr class="grp"><th></th>'];
+    spans.forEach(function (sp, i) {
+      h.push('<th colspan="' + sp.n + '" class="g' + (i % 2) + '">' + (sp.g >= 0 ? GROUPS[sp.g][1] : '') + '</th>');
+    });
+    h.push('<th class="rhs"></th>' + (opts.ratios ? '<th></th>' : '') + '</tr><tr><th>Basis</th>');
+    cols.forEach(function (c) {
+      var cls = [];
+      if (c === opts.entering) cls.push('pcol');
+      if (inB[c]) cls.push('bcol');
+      h.push('<th' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + F.varHTML(c) + '</th>');
     });
     h.push('<th class="rhs">RHS</th>');
     if (opts.ratios) h.push('<th>ratio</th>');
     h.push('</tr></thead><tbody>');
+
     tab.basis.forEach(function (b, i) {
       var prow = b === opts.leaving;
-      h.push('<tr' + (prow ? ' class="prow"' : '') + ' data-row="' + i + '"><th>' + F.varHTML(b) + '</th>');
-      idx.forEach(function (j, k) {
+      h.push('<tr' + (prow ? ' class="prow"' : '') + '><th>' + F.varHTML(b) + '</th>');
+      cols.forEach(function (c, j) {
         var v = tab.rows[i][j], cls = [];
         if (Math.abs(v) < 1e-12) cls.push('zero');
-        if (columns[k] === opts.entering) cls.push(prow ? 'pel' : 'pcol');
+        if (c === opts.entering) cls.push(prow ? 'pel' : 'pcol');
         h.push('<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + F.num(v) + '</td>');
       });
       h.push('<td class="rhs">' + F.num(tab.rhs[i]) + '</td>');
@@ -40,12 +69,13 @@
       }
       h.push('</tr>');
     });
-    h.push('<tr class="zrow"><th>c\u0304<sub>j</sub></th>');
-    idx.forEach(function (j, k) {
+
+    h.push('<tr class="zrow"><th>obj. row: c\u0304<sub>j</sub></th>');
+    cols.forEach(function (c, j) {
       var v = tab.reduced_costs[j], cls = [];
       if (v < -1e-12) cls.push('neg');
       if (Math.abs(v) < 1e-12) cls.push('zero');
-      if (columns[k] === opts.entering) cls.push('pcol');
+      if (c === opts.entering) cls.push('pcol');
       h.push('<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + F.num(v) + '</td>');
     });
     h.push('<td class="rhs">z = ' + F.num(tab.z) + '</td>' + (opts.ratios ? '<td></td>' : '') + '</tr>');
@@ -53,16 +83,10 @@
     return h.join('');
   }
 
-  function nonbasic(tab) {
-    var inB = {};
-    tab.basis.forEach(function (b) { inB[b] = true; });
-    return R.simplex.standard_form.columns.filter(function (c) { return !inB[c]; });
-  }
-
   function arrowOps(s) { return s.replace(/<-/g, '\u2190'); }
 
   function build(root) {
-    var S = R.simplex, its = S.iterations, N = its.length, k = 0;
+    var S = R.simplex, its = S.iterations, N = its.length, NSTEPS = N + 1, k = 0;
 
     var head = el('div', 'nav-head');
     var title = el('h2', null, '');
@@ -71,14 +95,16 @@
     var count = el('span', 'iter-count');
     head.append(title, prev, count, next);
     var dots = el('div', 'iter-dots');
-    its.forEach(function (it, i) {
-      var d = el('button');
-      d.type = 'button';
-      d.title = 'Iteration ' + it.iteration;
-      d.setAttribute('aria-label', 'Go to iteration ' + it.iteration);
-      d.addEventListener('click', function () { show(i); });
-      dots.appendChild(d);
-    });
+    for (var d = 0; d < NSTEPS; d++) {
+      (function (i) {
+        var b = el('button');
+        b.type = 'button';
+        b.title = i < N ? 'Iteration ' + its[i].iteration : 'Optimal tableau';
+        b.setAttribute('aria-label', b.title);
+        b.addEventListener('click', function () { show(i); });
+        dots.appendChild(b);
+      })(d);
+    }
 
     var grid = el('div', 'sx');
     var side = el('div', 'side');
@@ -87,15 +113,33 @@
     root.append(head, dots, grid);
 
     function show(i) {
-      k = Math.max(0, Math.min(N - 1, i));
+      k = Math.max(0, Math.min(NSTEPS - 1, i));
+      prev.disabled = k === 0; next.disabled = k === NSTEPS - 1;
+      Array.prototype.forEach.call(dots.children, function (b, j) {
+        b.className = j === k ? 'on' : (j < k ? 'done' : '');
+      });
+
+      if (k === N) {                       // final, optimal tableau
+        var fin = its[N - 1].tableau_after;
+        title.innerHTML = 'Optimal tableau (after iteration ' + N + ')';
+        count.textContent = 'final';
+        side.innerHTML =
+          '<div class="panel"><dl class="facts">' +
+            '<dt>status</dt><dd><strong class="c-battery">' + S.status + '</strong></dd>' +
+            '<dt>min c\u0304<sub>j</sub></dt><dd>' + F.num(Math.min.apply(null, Object.keys(S.final_reduced_costs).map(function (n) { return S.final_reduced_costs[n]; }))) + ' \u2265 0</dd>' +
+            '<dt>z*</dt><dd><strong>' + F.num(S.optimal_objective, 6) + '</strong> = ' + S.optimal_objective_exact + '</dd>' +
+            '<dt>HiGHS</dt><dd>' + F.num(S.highs_objective, 6) + '</dd>' +
+          '</dl></div>' +
+          '<div class="why">No nonbasic column has c\u0304<sub>j</sub> &lt; 0, so no variable can enter: the basis is optimal (primal and dual feasible).</div>';
+        tabWrap.innerHTML = tableauHTML(fin, {});
+        tabWrap.scrollTop = 0; tabWrap.scrollLeft = 0;
+        return;
+      }
+
       var it = its[k];
       var before = k === 0 ? S.initial_tableaux.T2_initial_basis : its[k - 1].tableau_after;
       title.innerHTML = 'Primal simplex, iteration ' + it.iteration;
       count.textContent = it.iteration + ' of ' + N;
-      prev.disabled = k === 0; next.disabled = k === N - 1;
-      Array.prototype.forEach.call(dots.children, function (d, j) {
-        d.className = j === k ? 'on' : (j < k ? 'done' : '');
-      });
 
       var negs = Object.keys(it.negative_reduced_costs);
       var ratios = {};
@@ -120,19 +164,21 @@
           ratioRows + '</tbody></table></div>' +
         '<div class="panel ops scroll">' + ops + '</div>';
 
-      tabWrap.innerHTML = tableauHTML(before, nonbasic(before), { entering: it.entering, leaving: it.leaving, ratios: ratios });
+      tabWrap.innerHTML = tableauHTML(before, { entering: it.entering, leaving: it.leaving, ratios: ratios });
+      // scroll so the pivot row and column are visible (offsets relative to the table)
+      var table = tabWrap.querySelector('table');
       var prow = tabWrap.querySelector('tr.prow');
-      if (prow) tabWrap.scrollTop = Math.max(0, prow.offsetTop - 120);
+      tabWrap.scrollTop = prow ? Math.max(0, prow.offsetTop - table.offsetTop - 140) : 0;
       var pcol = tabWrap.querySelector('thead th.pcol');
-      if (pcol) tabWrap.scrollLeft = Math.max(0, pcol.offsetLeft - 200);
+      tabWrap.scrollLeft = pcol ? Math.max(0, pcol.offsetLeft - table.offsetLeft - 260) : 0;
     }
 
     prev.addEventListener('click', function () { show(k - 1); });
     next.addEventListener('click', function () { show(k + 1); });
 
     var legend = el('div', 'legend-inline',
-      '<span>Tableau before the pivot: basic rows \u00d7 nonbasic columns.</span>' +
-      '<span><span class="sw accent"></span>pivot column, row and element</span><span class="c-neg">negative c\u0304</span>');
+      '<span>Tableau before each pivot (last step: optimal tableau). Last row: objective row c\u0304<sub>j</sub>, z.</span>' +
+      '<span><span class="sw accent"></span>pivot column, row and element</span><span class="c-neg">c\u0304 &lt; 0: eligible</span>');
     root.appendChild(legend);
     show(0);
   }

@@ -160,6 +160,25 @@ def exact_rank(M: list[list[F]]) -> int:
     return rank
 
 
+def exact_det(M: list[list[F]]) -> F:
+    """Exact determinant by Gaussian elimination (row swaps flip the sign)."""
+    M = [list(r) for r in M]
+    n, det = len(M), F(1)
+    for c in range(n):
+        p = next((r for r in range(c, n) if M[r][c] != 0), None)
+        if p is None:
+            return F(0)
+        if p != c:
+            M[c], M[p] = M[p], M[c]
+            det = -det
+        det *= M[c][c]
+        for r in range(c + 1, n):
+            if M[r][c] != 0:
+                f = M[r][c] / M[c][c]
+                M[r] = [a - f * b for a, b in zip(M[r], M[c])]
+    return det
+
+
 def exact_solve(M: list[list[F]], rhs: list[F]) -> list[F]:
     """Solve M y = rhs exactly (M square, nonsingular)."""
     n = len(M)
@@ -263,6 +282,31 @@ def initial_basis(model: LPModel, A, b, c, col_names, row_names) -> tuple[Tablea
     rc_agree = rc_tableau == rc_dual == rc_formula
     assert rc_agree, "reduced costs disagree between tableau, B^T y = c_B and closed form"
 
+    # ---- Basis matrix in the presentation order: rows as in the standard form,
+    # basic columns in the order g_1..g_T, s_1..s_T, c_k, then the slacks.
+    ordered_cols = ([model.idx("g", t) for t in range(1, T + 1)] +
+                    [model.idx("s", t) for t in range(1, T + 1)] + [j_extra] +
+                    sorted(j for j in basis_cols if j >= n_struct))
+    assert sorted(ordered_cols) == sorted(basis_cols)
+    B_ordered = [[A[i][j] for j in ordered_cols] for i in range(m)]
+    det_B = exact_det(B_ordered)
+    # determinant of the 7x7 block H = [[L, -eta_c e1], [e_6^T, 0]]
+    # (rows dynamics[1..T], terminal; columns s_1..s_T, c_k)
+    h_rows = list(range(T, 2 * T + 1))
+    h_cols = [model.idx("s", t) for t in range(1, T + 1)] + [j_extra]
+    det_H = exact_det([[A[i][j] for j in h_cols] for i in h_rows])
+
+    # ---- Simplex multipliers: B^T y = c_B, c_B^T B^-1 (explicit inverse), closed form
+    Binv_cols = [exact_solve(Bmat, [F(int(r == k)) for r in range(m)]) for k in range(m)]   # B^-1 e_k
+    y_inverse = [sum(c_B[i] * Binv_cols[k][i] for i in range(m)) for k in range(m)]
+    y_closed = [F(0)] * m
+    for t in range(1, T + 1):
+        y_closed[t - 1] = p[t - 1]                         # lambda_t = p_t
+        y_closed[T + t - 1] = -p[k - 1] / eta_c            # mu_t = -p_k / eta_c
+    y_closed[2 * T] = p[k - 1] / eta_c                     # nu = p_k / eta_c
+    multipliers_agree = (y == y_inverse == y_closed)
+    assert multipliers_agree, "simplex multipliers disagree"
+
     nonbasic = [j for j in range(n) if j not in basis_cols]
     dual_feasible = all(rc_tableau[j] >= 0 for j in nonbasic)
 
@@ -278,6 +322,11 @@ def initial_basis(model: LPModel, A, b, c, col_names, row_names) -> tuple[Tablea
             "rhs_unchanged": rhs_unchanged, "row_operations": extra_ops,
         },
         "basis_rank_exact": rank,
+        "basis_column_order": [col_names[j] for j in ordered_cols],
+        "basis_matrix": [[fmt(v) for v in row] for row in B_ordered],
+        "basis_determinant_exact": fmt(det_B),
+        "H_block_determinant_exact": fmt(det_H),
+        "multipliers_three_way_agree": multipliers_agree,
         "basis_cond_numpy": float(np.linalg.cond(Bf)),
         "basis_rank_numpy": int(np.linalg.matrix_rank(Bf)),
         "x_B_nonnegative": feasible,

@@ -18,7 +18,13 @@
     var finalRC = Object.keys(S.final_reduced_costs).map(function (k) { return S.final_reduced_costs[k]; });
     var clk = S.instance.clock, src = S.instance.source_periods;
     var beta = h.beta.reduce(function (a, b) { return a + b; }, 0);
+    var rc0 = S.initial_basis.reduced_costs_nonbasic_float;
+    var elig = Object.keys(rc0).filter(function (k) { return rc0[k] < 0; });
+    var mostNeg = elig.reduce(function (a, k) { return rc0[k] < rc0[a] ? k : a; }, elig[0]);
     return {
+      priceVec6: '(' + H6.hourly.price.map(function (v) { return v.toFixed(3); }).join(', ') + ')',
+      eligible0: elig.map(F.varHTML).join(', '),
+      mostNeg0: F.varHTML(mostNeg) + ' (' + F.num(rc0[mostNeg]) + ')',
       priceMaxClock: h.clock[h.price.indexOf(pmax)],
       priceMinClock: h.clock[h.price.indexOf(pmin)],
       priceRatio: (pmax / pmin).toFixed(1),
@@ -96,25 +102,62 @@
       desc(s24) + '; 6 h ' + desc(s6) + '. Tolerance 10<sup>\u22126</sup>. Residuals are exported rounded to 9 decimals.';
   }
 
+  /* x_B = B^-1 b of the starting basis, by hour (values from the exact tableau T2) */
+  function tableXB() {
+    var T2 = R.simplex.initial_tableaux.T2_initial_basis, T = R.simplex.instance.T;
+    var val = {};
+    T2.basis.forEach(function (b, i) { val[b] = T2.rhs[i]; });
+    var cols = [['g', 'g_'], ['s', 's_'], ['c', 'c_'], ['\u03c3<sup>r</sup>', '\u03c3solar['], ['\u03c3<sup>s</sup>', '\u03c3soc['],
+      ['\u03c3<sup>c</sup>', '\u03c3charge['], ['\u03c3<sup>d</sup>', '\u03c3discharge[']];
+    var html = '<thead><tr><th>t</th>' + cols.map(function (c) { return '<th>' + c[0] + '<sub>t</sub></th>'; }).join('') + '</tr></thead><tbody>';
+    for (var t = 1; t <= T; t++) {
+      html += '<tr><td>' + t + '</td>' + cols.map(function (c) {
+        var name = c[1] + t + (c[1].slice(-1) === '[' ? ']' : '');
+        return '<td>' + (name in val ? F.num(val[name], 2) : '<span class="muted">\u2013</span>') + '</td>';
+      }).join('') + '</tr>';
+    }
+    document.getElementById('table-xb').innerHTML = html + '</tbody>';
+  }
+
+  function tableRC0() {
+    var rc = R.simplex.initial_basis.reduced_costs_nonbasic_float, T = R.simplex.instance.T;
+    var html = '<thead><tr><th>t</th><th>c\u0304(r<sub>t</sub>)</th><th>c\u0304(c<sub>t</sub>)</th><th>c\u0304(d<sub>t</sub>)</th></tr></thead><tbody>';
+    function cell(k) {
+      if (!(k in rc)) return '<td class="muted">basic</td>';
+      return '<td class="' + (rc[k] < 0 ? 'c-neg' : '') + '">' + F.num(rc[k]) + '</td>';
+    }
+    for (var t = 1; t <= T; t++) html += '<tr><td>' + t + '</td>' + cell('r_' + t) + cell('c_' + t) + cell('d_' + t) + '</tr>';
+    document.getElementById('table-rc0').innerHTML = html + '</tbody>';
+  }
+
+  function basisMatrixFull() {
+    var B = R.simplex.initial_basis, rows = R.simplex.standard_form.rows;
+    var html = '<table class="tab bm"><thead><tr><th></th>' + B.basis_column_order.map(function (c) { return '<th>' + F.varHTML(c) + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    B.basis_matrix.forEach(function (r, i) {
+      html += '<tr><th>' + F.rowName(rows[i]) + '</th>' + r.map(function (v) {
+        return '<td class="' + (v === '0' ? 'zero' : 'nz') + '">' + (v === '0' ? '\u00b7' : v.replace('-', '\u2212')) + '</td>';
+      }).join('') + '</tr>';
+    });
+    var box = document.getElementById('bmat-full');
+    box.innerHTML = '<div class="bm-head"><span>Basis matrix B (' + rows.length + '\u00d7' + rows.length + '), exact entries from the code. det B = ' +
+      B.basis_determinant_exact + '.</span><button class="btn small-btn" type="button" id="bmat-close">Close</button></div>' + html + '</tbody></table>';
+    function toggle() { box.hidden = !box.hidden; }
+    document.getElementById('bmat-toggle').addEventListener('click', toggle);
+    document.getElementById('bmat-close').addEventListener('click', toggle);
+  }
+
   function basisChecks() {
     var B = R.simplex.initial_basis, m = B.m_rows;
     var items = [
-      [B.basis_rank_exact === m, 'Basis matrix ' + m + '\u00d7' + m + ', exact rank ' + B.basis_rank_exact + ': nonsingular (numpy condition number ' + B.basis_cond_numpy.toFixed(1) + ').'],
-      [B.terminal_row_canonical_ok, 'Terminal row after Stage 1 equals the analytic form \u03a3(\u03b7<sub>c</sub>c<sub>t</sub> \u2212 d<sub>t</sub>/\u03b7<sub>d</sub>) = 0.'],
-      [B.degenerate_pivot.rhs_unchanged, 'Degenerate pivot on ' + F.varHTML(B.degenerate_pivot.entering) + ' leaves every right-hand side unchanged; ' + F.varHTML(B.degenerate_pivot.entering) + ' is basic at 0.'],
-      [B.x_B_nonnegative, 'x<sub>B</sub> = B<sup>\u22121</sup>b \u2265 0: primal feasible.'],
-      [B.is_grid_only_schedule, 'The basic solution is the grid-only schedule; z<sub>0</sub> = ' + F.fmt.eur4(B.initial_objective_float) +
-        ' (grid-only baseline: ' + F.fmt.eur4(R.horizon_6h.baselines.grid_only.cost) + ').']
+      [B.basis_rank_exact === m, 'Basis: exact rank ' + B.basis_rank_exact + ' of ' + m + ', det B = ' + B.basis_determinant_exact + '.'],
+      [B.multipliers_three_way_agree, 'Multipliers: B<sup>\u1d40</sup>y = c<sub>B</sub>, c<sub>B</sub><sup>\u1d40</sup>B<sup>\u22121</sup> and the formulas agree.'],
+      [B.reduced_costs_three_way_agree, 'Reduced costs: tableau z-row, c<sub>j</sub> \u2212 y<sup>\u1d40</sup>A<sub>j</sub> and the formulas agree.'],
+      [B.primal_feasible && !B.dual_feasible, 'Primal feasible: ' + (B.primal_feasible ? 'yes' : 'no') + '; dual feasible: ' + (B.dual_feasible ? 'yes' : 'no') + '.']
     ];
     document.getElementById('basis-checks').innerHTML = items.map(function (it) {
       return '<li class="' + (it[0] ? '' : 'fail') + '"><span>' + it[1] + '</span></li>';
     }).join('');
-  }
-
-  function fullTableau() {
-    var T2 = R.simplex.initial_tableaux.T2_initial_basis;
-    document.getElementById('tableau-full').innerHTML =
-      window.SIMPLEX_VIEWER.tableauHTML(T2, R.simplex.standard_form.columns, {});
   }
 
   /* ---------------- code excerpts ---------------- */
@@ -180,7 +223,7 @@
     if (!R) { Reveal.initialize({ hash: true }); return; }
     var D = derived();
     fillBindings(D);
-    table6h(); table24h(); tableValidation(); basisChecks(); fullTableau(); codeSlide();
+    table6h(); table24h(); tableValidation(); tableXB(); tableRC0(); basisChecks(); basisMatrixFull(); codeSlide();
     window.SIMPLEX_VIEWER.build(document.getElementById('simplex-nav'));
     window.CHARTS.titleSpark(document.getElementById('title-spark'));
 

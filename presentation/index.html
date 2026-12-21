@@ -255,11 +255,11 @@
       \[
       \begin{aligned}
       \min\;& \textstyle\sum_{t} p_t g_t\\
-      \text{s.t. }& g_t + r_t + d_t - c_t = D_t & (\lambda_t)\\
-      & s_t - s_{t-1} - \eta_c c_t + d_t/\eta_d = 0 & (\mu_t)\\
-      & s_T = S_0 & (\nu)\\
-      & r_t \le A_t,\; s_t \le B & (\alpha_t,\beta_t)\\
-      & c_t \le C_{\max},\; d_t \le D_{\max} & (\gamma_t,\delta_t)\\
+      \text{s.t. }& g_t + r_t + d_t - c_t = D_t\\
+      & s_t - s_{t-1} - \eta_c c_t + d_t/\eta_d = 0\\
+      & s_T = S_0\\
+      & r_t \le A_t,\; s_t \le B\\
+      & c_t \le C_{\max},\; d_t \le D_{\max}\\
       & g, r, c, d, s \ge 0, \quad t = 1,\dots,T
       \end{aligned}
       \]
@@ -274,11 +274,10 @@
           <tr><td>inequalities</td><td>\(4T\)</td><td data-d="nUb24"></td><td data-d="nUb6"></td></tr>
         </tbody>
       </table>
-      <p class="small muted">Greek letters are the dual variables attached to each row; we use them in the duality section.</p>
     </div>
   </div>
   <aside class="notes">
-    The whole model on one slide. The bracketed symbols name the dual variable of each constraint family.
+    The whole model on one slide. The dual variables of each row family are introduced with the starting basis.
     The 24-hour instance is the main result; the six-hour window 12:00&ndash;18:00 is the sub-model we solve by hand.
   </aside>
 </section>
@@ -311,107 +310,117 @@
   </aside>
 </section>
 
-<!-- ===================================================== 11 PRIMAL VS DUAL -->
-<section data-section="Method">
-  <h2>Primal simplex and dual simplex</h2>
-  <div class="versus">
-    <div>
-      <h3 class="c-accent">Primal simplex</h3>
-      <dl>
-        <dt>starts from</dt><dd>a <strong>primal-feasible</strong> basis: \(x_B = B^{-1}b \ge 0\)</dd>
-        <dt>keeps</dt><dd>primal feasibility at every pivot</dd>
-        <dt>works toward</dt><dd>dual feasibility: all reduced costs \(\bar c_j \ge 0\)</dd>
-        <dt>pivot choice</dt><dd>entering column by a negative reduced cost, leaving row by the minimum-ratio test</dd>
-      </dl>
+<section data-section="Method" class="dense">
+  <h2>Standard form and the starting basis</h2>
+  <div class="cols basis-cols">
+    <div class="small">
+      <p>A slack \(\sigma \ge 0\) on each upper limit turns every row into an equality with right-hand side \(\ge 0\).
+        Six-hour model: <strong><span data-r="simplex.standard_form.m"></span> rows &times; <span data-r="simplex.standard_form.n"></span> columns</strong>, so a basis needs <span data-r="simplex.standard_form.m"></span> independent columns.</p>
+      <ol class="steps">
+        <li class="fragment"><strong>Battery rows</strong> (dynamics 1&ndash;6, terminal): \(s_1,\dots,s_6\) give the triangular block \(L\); \(s_6\) also reaches the terminal row.</li>
+        <li class="fragment"><strong>One more battery column:</strong> \(c_1\) enters dynamics 1 with \(-\eta_c\). Together: 7 independent columns for 7 rows.</li>
+        <li class="fragment"><strong>Grid and slacks:</strong> each \(g_t\) is a unit column in balance \(t\); each slack is a unit column in its own limit row.</li>
+        <li class="fragment"><strong>Not \(r_t\):</strong> \(A_{r_t} = A_{g_t} + A_{\sigma^r_t}\), a combination of two basic columns.</li>
+        <li class="fragment"><strong>Alternatives:</strong> any \(c_t\) or \(d_t\) also touches a dynamics row and could replace \(c_1\); independence must be checked for each choice.</li>
+      </ol>
     </div>
     <div>
-      <h3 class="c-violet">Dual simplex</h3>
-      <dl>
-        <dt>starts from</dt><dd>a <strong>dual-feasible</strong> basis: all \(\bar c_j \ge 0\), possibly \(x_B \not\ge 0\)</dd>
-        <dt>keeps</dt><dd>dual feasibility at every pivot</dd>
-        <dt>works toward</dt><dd>primal feasibility: removes negative basic values</dd>
-        <dt>pivot choice</dt><dd>leaving row with a negative basic value, entering column by the dual ratio test</dd>
-      </dl>
+      <p class="caption">Basis \(B\): rows balance, dynamics, terminal, solar, capacity, charge, discharge; columns \(g,\ s,\ c_1,\ \sigma^r,\ \sigma^s,\ \sigma^c,\ \sigma^d\).</p>
+      <div class="bmat">\[
+      B=\left[\begin{array}{ccc|cccc}
+      I_6 & 0 & -e_1 & 0 & 0 & 0 & 0\\
+      0 & L & -\eta_c e_1 & 0 & 0 & 0 & 0\\
+      0 & e_6^{\top} & 0 & 0 & 0 & 0 & 0\\ \hline
+      0 & 0 & 0 & I_6 & 0 & 0 & 0\\
+      0 & I_6 & 0 & 0 & I_6 & 0 & 0\\
+      0 & 0 & e_1 & 0 & 0 & I_6 & 0\\
+      0 & 0 & 0 & 0 & 0 & 0 & I_6
+      \end{array}\right],\quad
+      L=\begin{bmatrix}1&&&\\-1&1&&\\&\ddots&\ddots&\\&&-1&1\end{bmatrix}
+      \]</div>
+      <button class="btn small-btn" type="button" id="bmat-toggle">Show all <span data-r="simplex.standard_form.m"></span>&times;<span data-r="simplex.standard_form.m"></span> entries</button>
+      <h4 class="det-h">Invertible: \(\det B \neq 0\)</h4>
+      <ol class="steps tight">
+        <li>Each slack and each \(g_t\) column has a single nonzero (a 1); expanding along them leaves
+          \(H=\begin{bmatrix}L&-\eta_c e_1\\ e_6^{\top}&0\end{bmatrix}\).</li>
+        <li>Row operation \(R_{\text{term}} \leftarrow R_{\text{term}} - \sum_t R_{\text{dyn},t}\) (determinant unchanged): the \(s\)-part becomes 0, the \(c_1\) entry becomes \(\eta_c\).</li>
+        <li>Now block triangular: \(\det H = \eta_c \det L = \eta_c\), since \(L\) is triangular with unit diagonal.</li>
+      </ol>
+      <p class="claim small-claim">\(\det B = \eta_c = 0.95\) (up to sign with the row/column order; exact in code: <span data-r="simplex.initial_basis.basis_determinant_exact"></span>). Invertible, although the basic solution is degenerate.</p>
     </div>
   </div>
-  <div class="spacer"></div>
-  <p class="claim">Both stop at the same point: a basis that is primal and dual feasible, i.e. optimal. Which one is convenient depends on which kind of feasibility the available starting basis already has.</p>
+  <div class="bmat-full scroll" id="bmat-full" hidden></div>
   <aside class="notes">
-    Get the definitions exactly right. Primal simplex: primal feasible throughout, chases dual feasibility.
-    Dual simplex: dual feasible throughout, chases primal feasibility. Neither needs any artificial bounding row by itself;
-    the choice is a property of the starting basis. Next slide: we construct and verify that basis.
+    We build the basis the natural way, no artificial variables. Start with the battery rows: the storage variables give a triangular block,
+    and c_1 supplies the seventh independent column. Grid purchases and slacks are unit columns. Solar r_t is excluded because its column is
+    g_t's column plus the solar slack's column. Other c_t or d_t could replace c_1 but each choice must be checked.
+    Determinant: expand along the single-entry columns, one row operation, triangular block: det B = eta_c = 0.95. Invertible even though c_1 = 0 makes it degenerate.
+    (Big M with artificials would also start from B = I, but needs extra pivots to remove 13 artificials.)
   </aside>
 </section>
 
-<!-- ===================================================== 12a STANDARD FORM & BASIS -->
-<section data-section="Method">
-  <h2>Standard form and a verified starting basis</h2>
-  <div class="cols wide-left">
+<section data-section="Method" class="dense">
+  <h2>Basic solution, dual variables and reduced costs</h2>
+  <div class="cols three-tight">
     <div class="small">
-      <p>Add a slack \(\sigma \ge 0\) to each upper limit: \(\begin{bmatrix}A_{eq} & 0\\ A_{ub} & I\end{bmatrix}\begin{bmatrix}x\\ \sigma\end{bmatrix} = \begin{bmatrix}b_{eq}\\ b_{ub}\end{bmatrix}\), all right-hand sides \(\ge 0\).
-        Six-hour model: <strong><span data-r="simplex.standard_form.m"></span> rows &times; <span data-r="simplex.standard_form.n"></span> columns</strong>.</p>
-      <h4>Stage 1: <span data-r="simplex.initial_basis.natural_basic_count"></span> natural basic variables</h4>
-      <p>\(g_t\) on balance row \(t\), \(s_t\) on dynamics row \(t\), each slack on its own row. After pivoting them in, the terminal row has no basic variable and reads</p>
-      \[ \textstyle\sum_{t} \big(\eta_c c_t - d_t/\eta_d\big) = 0 \qquad (\text{right-hand side } 0) \]
-      <h4>Stage 2: one degenerate pivot</h4>
-      <p>Enter the smallest-index column with a nonzero entry in that row: <strong class="c-accent" data-r="simplex.initial_basis.degenerate_pivot.entering" data-fmt="var"></strong>, pivot element <strong data-r="simplex.initial_basis.degenerate_pivot.pivot_element"></strong>.
-        Because the row's right-hand side is <span data-r="simplex.initial_basis.degenerate_pivot.rhs_of_row"></span>, no right-hand side and no objective value changes. This is what Phase I would do: an artificial on this row starts at 0 and leaves in one degenerate pivot.</p>
+      <h4>1 &middot; \(x_B = B^{-1}b\): primal feasible</h4>
+      <p class="eqline">\(g_t = D_t,\; s_t = S_0,\; c_1 = 0,\)<br>\(\sigma^r_t = A_t,\; \sigma^s_t = B - S_0,\; \sigma^c_t = C_{\max},\; \sigma^d_t = D_{\max}\)</p>
+      <table class="data compact" id="table-xb"></table>
+      <p class="caption">All values \(\ge 0\). \(c_1 = 0\) is <em>basic at zero</em>: the basic solution is degenerate (the basis stays invertible).</p>
+      <p>\(z_0 = \sum_{t=1}^{6} p_t D_t =\) <strong data-r="simplex.initial_basis.initial_objective_float" data-fmt="eur4"></strong></p>
     </div>
-    <div>
-      <h3>Checked in code on the original \(A\)</h3>
-      <ul class="checks" id="basis-checks"></ul>
-      <p class="caption">Exact rational arithmetic (<code>fractions.Fraction</code>). Had any check failed, the code would stop and a Phase I with artificial variables would be used instead.</p>
-    </div>
-  </div>
-  <aside class="notes">
-    This is the verified initial basis. Thirty-six variables are basic in the obvious way.
-    The terminal row is left over; its canonical form has right-hand side zero, so a pivot on c_1 is degenerate: nothing moves.
-    The code checks rank, nonnegativity and that the basic solution is exactly the grid-only schedule.
-  </aside>
-</section>
-
-<!-- ===================================================== 12b WHICH SIMPLEX -->
-<section data-section="Method">
-  <h2>Choosing the method from the verified basis</h2>
-  <div class="cols two">
     <div class="small">
-      <p>Simplex multipliers from \(B^{\top}y = c_B\): \(\lambda_t = p_t\), all \(\mu_t = \mu = -p_1/\eta_c\), \(\nu = -\mu\), slack rows \(0\). Reduced costs \(\bar c_j = c_j - y^{\top}A_j\):</p>
-<div class="math-lg">\[ \bar c_{r_t} = -p_t,\qquad \bar c_{c_t} = p_t - p_1,\qquad \bar c_{d_t} = -p_t + \frac{p_1}{\eta_c\eta_d} \]</div>
-      <p>Discharging saves \(p_t\) now but must be replaced by charging in hour 1 at \(p_1/(\eta_c\eta_d)\). So the \(d_t\) reduced costs are <em>not</em> simply \(-p_t\).</p>
-      <p class="caption">Tableau z-row, \(B^\top y = c_B\) and this formula agree exactly: <span data-r="simplex.initial_basis.reduced_costs_three_way_agree" data-fmt="yesno"></span>.</p>
-    </div>
-    <div class="stack">
-      <table class="data">
-        <thead><tr><th>property of the starting basis</th><th>holds?</th></tr></thead>
+      <h4>2 &middot; Dual variables from \(B^{\top}y = c_B\)</h4>
+      <p class="caption">equivalently \(y^{\top} = c_B^{\top}B^{-1}\); no full inverse needed: one equation per basic column.</p>
+      <table class="data compact left">
+        <thead><tr><th>row family</th><th>dual</th></tr></thead>
         <tbody>
-          <tr><td>primal feasible, \(x_B \ge 0\)</td><td data-r="simplex.initial_basis.primal_feasible" data-fmt="yesno"></td></tr>
-          <tr><td>dual feasible, all \(\bar c_j \ge 0\) &nbsp;<span class="muted">(fails: \(\bar c_{r_t} = -p_t &lt; 0\))</span></td><td data-r="simplex.initial_basis.dual_feasible" data-fmt="yesno"></td></tr>
+          <tr><td>balance \(t\)</td><td>\(\lambda_t\) free</td></tr>
+          <tr><td>dynamics \(t\), terminal</td><td>\(\mu_t,\ \nu\) free</td></tr>
+          <tr><td>\(r_t\le A_t,\ s_t\le B\)</td><td>\(\alpha_t,\ \beta_t \le 0\)</td></tr>
+          <tr><td>\(c_t\le C_{\max},\ d_t\le D_{\max}\)</td><td>\(\gamma_t,\ \delta_t \le 0\)</td></tr>
         </tbody>
       </table>
-      <p class="claim">Primal feasible but not dual feasible, so the manual six-hour solution uses the <strong>primal simplex</strong>.</p>
-      <p class="small muted">The 24-hour model is solved with HiGHS <strong>dual revised simplex</strong> (<code>highs-ds</code>), which presolves and builds its own starting basis; HiGHS interior point (<code>highs-ipm</code>) is an independent cross-check. The production solver's choice says nothing about convenience by hand.</p>
+      <ul class="derive">
+        <li>slack columns (slacks \(&gt;0\)): \(0 - y_k = 0\Rightarrow \alpha_t=\beta_t=\gamma_t=\delta_t=0\), as complementary slackness requires</li>
+        <li>\(g_t\): \(\lambda_t = p_t\)</li>
+        <li>\(s_t\): \(\mu_t=\mu_{t+1}\); \(s_6\): \(\mu_6+\nu=0\)</li>
+        <li>\(c_1\) basic, so \(\bar c_{c_1}=0\) (its value is 0, this is <em>not</em> slackness): \(-\lambda_1-\eta_c\mu_1=0\)</li>
+      </ul>
+      <p class="eqline">\(\lambda_t=p_t,\quad \mu_t=-\dfrac{p_1}{\eta_c},\quad \nu=\dfrac{p_1}{\eta_c}\)</p>
+    </div>
+    <div class="small">
+      <h4>3 &middot; Reduced costs \(\bar c_j = c_j - z_j\), \(z_j = y^{\top}A_j\)</h4>
+      <p class="eqline">\(\bar c_{r_t}=-p_t,\quad \bar c_{c_t}=p_t-p_1,\quad \bar c_{d_t}=-p_t+\dfrac{p_1}{\eta_c\eta_d}\)</p>
+      <table class="data compact" id="table-rc0"></table>
+      <p class="caption">Minimisation: \(\bar c_j &lt; 0\) (red) can enter.</p>
+      <ul class="checks" id="basis-checks"></ul>
     </div>
   </div>
+  <p class="claim small-claim">Primal feasible, not dual feasible (some \(\bar c_j&lt;0\)) &rArr; not optimal. We continue with the <strong>primal simplex</strong>.</p>
   <aside class="notes">
-    The decision is derived, not asserted: we computed the reduced costs from the actual basis.
-    Using solar has reduced cost minus p_t &mdash; negative &mdash; so the basis is not dual feasible; it is primal feasible.
-    That is exactly the starting point primal simplex needs. HiGHS dual simplex is a separate computational tool for the full day.
+    First the basic solution: buy all demand, battery idle at S_0, all slacks at their limits, c_1 basic at zero. Degenerate, still a valid basis.
+    Then the duals from B transpose y = c_B: one equation per basic column. Slack columns give alpha=beta=gamma=delta=0. Grid columns give lambda_t = p_t.
+    Storage columns force all mu equal and nu = -mu. c_1 is basic, so its reduced cost is zero; that fixes mu = -p_1/eta_c. Note: c_1 is zero, so this is
+    not complementary slackness with a positive variable; it holds because c_1 is basic.
+    Reduced costs follow column by column. Negative ones exist, so the basis is primal feasible but not dual feasible, hence the primal simplex.
   </aside>
 </section>
 
-<!-- ===================================================== 13a SIX-HOUR SETUP -->
 <section data-section="Six-hour simplex">
-  <h2>The six-hour sub-model</h2>
+  <h2>The six-hour sub-model, degeneracy and Bland's rule</h2>
   <div class="cols wide-right">
     <div class="small">
-      <p>Window <strong data-d="window6"></strong> (periods <span data-d="sourcePeriods"></span> of the day), with its own condition \(s_0 = s_6 = S_0\). It contains solar surplus, a rising evening price, and solar in every hour.</p>
-      <h4>Pivot rule: Bland's rule, for both choices</h4>
+      <p>A separate LP for the manual demonstration: window <strong data-d="window6"></strong> (periods <span data-d="sourcePeriods"></span> of the day), same parameters, its <strong>own</strong> terminal condition
+        \(s_0 = s_6 = S_0\). The final 24-hour results come from a different, computational run (HiGHS), not from this tableau.</p>
+      <p class="eqline">\(p = \) <span data-d="priceVec6"></span> EUR/kWh</p>
+      <p>\(c_1 = 0\) is basic, so the starting basis is <strong>degenerate</strong>: a pivot could have step 0. To exclude cycling we use</p>
+      <h4>Bland's rule</h4>
       <ul>
-        <li><strong>Entering</strong>: the smallest-index column with \(\bar c_j < 0\).</li>
+        <li><strong>Entering</strong>: the eligible nonbasic variable (\(\bar c_j&lt;0\)) with the smallest index.</li>
         <li><strong>Leaving</strong>: among rows tied for the minimum ratio, the basic variable with the smallest index.</li>
       </ul>
-      <p>Bland's rule guarantees termination even under degeneracy. Index order: \(g, r, c, d, s, \sigma^r, \sigma^s, \sigma^c, \sigma^d\).</p>
-      <p class="caption">Iterations: <span data-r="simplex.n_iterations"></span>, of which degenerate: <span data-r="simplex.n_degenerate_iterations"></span>.</p>
+      <p class="caption">Index order \(g, r, c, d, s, \sigma^r, \sigma^s, \sigma^c, \sigma^d\). Run: <span data-r="simplex.n_iterations"></span> pivots, <span data-r="simplex.n_degenerate_iterations"></span> of them degenerate.</p>
     </div>
     <div>
       <table class="data" id="table-6h-inputs"></table>
@@ -419,30 +428,30 @@
     </div>
   </div>
   <aside class="notes">
-    The window 12:00 to 18:00 is small enough to follow by hand but still has all the interesting behaviour.
-    Its optimal cost is that of an independent six-hour problem, not a slice of the 24-hour optimum.
-    Bland's rule is applied to both entering and leaving choices; that is what guarantees termination.
+    This six-hour problem is only for the hand method. It has its own end-of-day condition, so its cost is not a slice of the 24-hour optimum,
+    and the 24-hour results come from the HiGHS solver. The starting basis is degenerate because c_1 is basic at zero; Bland's rule guarantees
+    termination: smallest eligible index enters, smallest index leaves among ties.
   </aside>
 </section>
 
-<!-- ===================================================== 13b INITIAL REDUCED COSTS -->
 <section data-section="Six-hour simplex">
-  <h2>Initial reduced costs: where improvement is possible</h2>
+  <h2>Reduced costs and the entering variable</h2>
   <div class="cols wide-left">
     <div><div id="chart-rc0" class="chart"></div></div>
     <div class="small stack">
-      <p>Every nonbasic column of the starting basis, from <code>results.js</code>. Negative values (red) can lower the cost.</p>
+      <p>All 17 nonbasic columns of the starting basis. Minimisation convention: <span class="c-neg">\(\bar c_j &lt; 0\)</span> is eligible to enter, grey is not.</p>
       <ul>
-        <li><span class="c-solar">\(r_t\)</span>: using free solar instead of grid saves \(p_t\).</li>
-        <li><span class="c-battery">\(c_t\)</span>: charging in \(t\) instead of hour 1 costs \(p_t - p_1\).</li>
+        <li><span class="c-solar">\(r_t\)</span>: free solar instead of grid saves \(p_t\).</li>
+        <li><span class="c-battery">\(c_t\)</span>: charging in hour \(t\) instead of hour 1 costs \(p_t - p_1\).</li>
         <li><span class="c-battery">\(d_t\)</span>: discharging pays off only in the expensive late hours.</li>
       </ul>
-      <p>Starting cost \(z_0\) = <strong data-r="simplex.initial_basis.initial_objective_float" data-fmt="eur4"></strong> = grid-only cost. Bland enters the smallest index with \(\bar c_j &lt; 0\): <strong class="c-accent" data-r="simplex.iterations.0.entering" data-fmt="var"></strong>.</p>
+      <p>Eligible: <span data-d="eligible0"></span>. The most negative is <span data-d="mostNeg0"></span>, but Bland enters the <strong>smallest index</strong>: <strong class="c-accent" data-r="simplex.iterations.0.entering" data-fmt="var"></strong>.</p>
+      <p class="caption">Next step: ratio test on the <span data-r="simplex.iterations.0.entering" data-fmt="var"></span> column &rArr; <span data-r="simplex.iterations.0.leaving" data-fmt="var"></span> leaves, step \(\theta\) = <span data-r="simplex.iterations.0.theta_float" data-fmt="f3"></span>, cost <span data-r="simplex.iterations.0.z_before" data-fmt="eur4"></span> &rarr; <span data-r="simplex.iterations.0.z_after" data-fmt="eur4"></span>.</p>
     </div>
   </div>
   <aside class="notes">
-    Read the chart: all r_t are negative, d_1 to d_3 positive, d_4 to d_6 negative. Note Bland would not pick the most negative
-    value (that is Dantzig's rule); it picks the smallest index, r_1.
+    Red bars are eligible, grey are not. Bland does not pick the most negative value (that would be Dantzig's rule); it picks the smallest index.
+    The ratio test then fixes the leaving variable; the next slide shows the full tableau.
   </aside>
 </section>
 
@@ -451,8 +460,8 @@
   <div id="simplex-nav"></div>
   <aside class="notes">
     Step through with the buttons (arrow keys still move slides). For each iteration: the entering variable chosen by Bland,
-    the ratio test and leaving variable, the pivot element, row operations and the new objective. The tableau shows the basic rows
-    against the nonbasic columns before the pivot; the pivot row and column are highlighted.
+    the ratio test and leaving variable, the pivot element, row operations and the new objective. Classroom layout: one row per basic
+    variable, one column per variable plus RHS, and the objective row (reduced costs, z). The last step shows the optimal tableau.
   </aside>
 </section>
 
@@ -489,7 +498,8 @@
   <div class="cols wide-left">
     <div><div id="chart-cost-hourly" class="chart short"></div></div>
     <div class="small stack">
-      <p>HiGHS dual simplex: <span data-r="horizon_24h.iterations.highs-ds"></span> iterations. Interior-point cross-check: |difference| = <span data-r="horizon_24h.objective.abs_difference" data-fmt="sci"></span> EUR (exported to 9 decimals).</p>
+      <p>Solved with the solver software HiGHS (via SciPy): method <code>highs-ds</code> = dual revised simplex, <span data-r="horizon_24h.iterations.highs-ds"></span> iterations on the 24-hour model. Cross-check <code>highs-ipm</code> = interior-point method: |difference| = <span data-r="horizon_24h.objective.abs_difference" data-fmt="sci"></span> EUR (exported to 9 decimals).</p>
+      <p class="caption">These solver iterations are separate from the <span data-r="simplex.n_iterations"></span> manual pivots of the six-hour sub-model.</p>
       <p>The battery charges in the cheap night hours and around midday, and discharges into the evening peak.</p>
       <p class="caption">Solar-only baseline: use \(\min(A_t, D_t)\) solar, buy the rest, battery idle.</p>
     </div>
@@ -684,19 +694,21 @@
   <aside class="notes">Textbook sources for the simplex method and duality; Bland for the pivot rule; Huangfu and Hall for HiGHS's dual simplex.</aside>
 </section>
 
-<!-- ===================================================== APPENDIX A1 -->
-<section data-section="Appendix">
-  <h2>Appendix A: initial tableau \(T_2\)</h2>
-  <p class="small muted">All <span data-r="simplex.standard_form.m"></span> rows and <span data-r="simplex.standard_form.n"></span> columns after Stage 1 and the degenerate pivot. Scroll inside the table. Bottom row: reduced costs.</p>
-  <div class="scroll tab-wrap" style="height:520px" id="tableau-full"></div>
-  <aside class="notes">Backup: the full starting tableau, for questions about specific entries.</aside>
-</section>
-
-<!-- ===================================================== APPENDIX A2 -->
+<!-- ===================================================== APPENDIX B -->
 <section data-section="Appendix">
   <h2>Appendix B: 24-hour data and optimal decisions</h2>
   <div class="scroll" style="height:560px" id="table-24h"></div>
   <aside class="notes">Backup: hourly inputs, decisions and balance-row shadow price for the full day.</aside>
+</section>
+
+<!-- ===================================================== THANK YOU -->
+<section data-section="Conclusion" class="thanks-slide">
+  <div class="thanks">
+    <h2>Thank you</h2>
+    <p class="sub">for your time and attention.</p>
+    <p class="caption">Group 6 &middot; Linear Optimization &middot; Dr. Noshkaran</p>
+  </div>
+  <aside class="notes">Thank the audience and invite questions.</aside>
 </section>
 
 </div>

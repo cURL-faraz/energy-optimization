@@ -69,6 +69,7 @@
     var rc = R.simplex.initial_basis.reduced_costs_nonbasic_float;
     var names = Object.keys(rc), entering = R.simplex.iterations[0].entering;
     var vals = names.map(function (k) { return rc[k]; });
+    var mostNeg = names.reduce(function (a, k) { return rc[k] < rc[a] ? k : a; }, names[0]);
     Plotly.newPlot(el, [{
       type: 'bar', x: names.map(F.varPlot), y: vals,
       marker: {
@@ -79,8 +80,12 @@
     }], base({
       yaxis: { title: { text: 'reduced cost (EUR/kWh)', font: { size: 12 } }, gridcolor: C.soft, zerolinecolor: C.muted, tickfont: { size: 12 } },
       xaxis: { tickfont: { size: 14, color: C.text }, linecolor: C.line },
-      annotations: [{ x: F.varPlot(entering), y: rc[entering], text: 'enters (Bland)', showarrow: true, arrowcolor: C.accent,
-        font: { color: C.accent, size: 13 }, ay: 30, ax: 30 }]
+      annotations: [{ x: F.varPlot(entering), y: rc[entering], text: 'enters (Bland: smallest index)', showarrow: true, arrowcolor: C.accent,
+        font: { color: C.accent, size: 13 }, ay: 34, ax: 70 },
+        { x: F.varPlot(mostNeg), y: rc[mostNeg], text: 'most negative, not chosen', showarrow: true, arrowcolor: C.muted,
+          font: { color: C.muted, size: 12 }, ay: 26, ax: 40 },
+        { xref: 'paper', yref: 'paper', x: 1, y: 1.02, xanchor: 'right', showarrow: false, font: { size: 12, color: C.muted },
+          text: '<span style="color:' + C.neg + '">\u25a0</span> eligible  c\u0304 < 0     <span style="color:' + C.faint + '">\u25a0</span> not eligible  c\u0304 \u2265 0' }]
     }), CONFIG);
   }
 
