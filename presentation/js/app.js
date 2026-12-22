@@ -86,7 +86,7 @@
     balance: 'energy balance (A)', dynamics: 'battery dynamics (C)', terminal: 'terminal condition (H)',
     solar_cap: 'solar limit (B)', soc_cap: 'capacity (D)', charge_cap: 'charge limit (E)', discharge_cap: 'discharge limit (F)',
     nonnegativity: 'nonnegativity', objective: 'objective = c\u1d40x', duality_gap: 'strong duality gap',
-    ub_dual_sign: 'dual sign on \u2264 rows', cs_ub: 'complementary slackness, rows', reduced_cost_neg: 'dual feasibility (c\u0304 \u2265 0)',
+    ub_dual_sign: 'dual sign on \u2264 rows', cs_ub: 'complementary slackness, rows', reduced_cost_neg: 'dual feasibility (z<sub>j</sub> \u2212 c<sub>j</sub> \u2264 0)',
     cs_bounds: 'complementary slackness, bounds'
   };
   function tableValidation() {
