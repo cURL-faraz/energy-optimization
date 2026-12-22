@@ -1,0 +1,207 @@
+{
+ "scenario": "six-hour model with solar export (illustrative selling price)",
+ "sell_to_buy_ratio": 0.8,
+ "comparison": {
+  "z_original": 1.600311911,
+  "z_export": 1.588723158,
+  "saving": 0.011588753,
+  "saving_percent": 0.724155921
+ },
+ "objective_ipm": 1.588723158,
+ "purchase_cost": 1.721863158,
+ "export_revenue": 0.13314,
+ "exported_total": 0.55,
+ "original_unused_solar": 0.0,
+ "original_solar_value": [
+  0.196,
+  0.192,
+  0.2,
+  0.217174515,
+  0.217174515,
+  0.217174515
+ ],
+ "simultaneous_import_export": [],
+ "simultaneous_charge_discharge": [],
+ "validation_max_residuals": {
+  "balance": 0.0,
+  "dynamics": 0.0,
+  "terminal": 0.0,
+  "solar_cap": 0.0,
+  "soc_cap": 0.0,
+  "charge_cap": 0.0,
+  "discharge_cap": 0.0,
+  "nonnegativity": 0.0,
+  "objective": 0.0,
+  "duality_gap": 0.0,
+  "ub_dual_sign": 0.0,
+  "cs_ub": 0.0,
+  "reduced_cost_neg": 0.0,
+  "cs_bounds": 0.0,
+  "solar_allocation": 0.0,
+  "export_nonnegativity": 0.0
+ },
+ "sensitivity": [
+  {
+   "ratio": 0.5,
+   "exported": 0.0,
+   "z_original": 1.600311911,
+   "z_export": 1.600311911,
+   "saving": 0.0,
+   "saving_percent": 0.0
+  },
+  {
+   "ratio": 0.6,
+   "exported": 0.0,
+   "z_original": 1.600311911,
+   "z_export": 1.600311911,
+   "saving": 0.0,
+   "saving_percent": 0.0
+  },
+  {
+   "ratio": 0.7,
+   "exported": 0.24,
+   "z_original": 1.600311911,
+   "z_export": 1.597005097,
+   "saving": 0.003306814,
+   "saving_percent": 0.206635618
+  },
+  {
+   "ratio": 0.8,
+   "exported": 0.55,
+   "z_original": 1.600311911,
+   "z_export": 1.588723158,
+   "saving": 0.011588753,
+   "saving_percent": 0.724155921
+  },
+  {
+   "ratio": 0.9,
+   "exported": 1.91,
+   "z_original": 1.600311911,
+   "z_export": 1.539243158,
+   "saving": 0.061068753,
+   "saving_percent": 3.816053172
+  }
+ ],
+ "hourly": {
+  "t": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "clock": [
+   "12:00-13:00",
+   "13:00-14:00",
+   "14:00-15:00",
+   "15:00-16:00",
+   "16:00-17:00",
+   "17:00-18:00"
+  ],
+  "price_buy": [
+   0.196,
+   0.192,
+   0.2,
+   0.226,
+   0.278,
+   0.335
+  ],
+  "price_sell": [
+   0.157,
+   0.154,
+   0.16,
+   0.181,
+   0.222,
+   0.268
+  ],
+  "solar_avail": [
+   7.55,
+   7.55,
+   7.17,
+   6.44,
+   5.37,
+   4.04
+  ],
+  "demand": [
+   6.4,
+   6.8,
+   7.4,
+   7.8,
+   8.2,
+   8.8
+  ],
+  "g": [
+   3.85,
+   4.25,
+   0.756315789,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "r": [
+   7.55,
+   7.55,
+   7.17,
+   6.44,
+   5.06,
+   3.8
+  ],
+  "c": [
+   5.0,
+   5.0,
+   0.526315789,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "d": [
+   0.0,
+   0.0,
+   0.0,
+   1.36,
+   3.14,
+   5.0
+  ],
+  "s": [
+   14.75,
+   19.5,
+   20.0,
+   18.568421053,
+   15.263157895,
+   10.0
+  ],
+  "e": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.31,
+   0.24
+  ],
+  "purchase_cost": [
+   0.7546,
+   0.816,
+   0.151263158,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "export_revenue": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.06882,
+   0.06432
+  ],
+  "net_cost": [
+   0.7546,
+   0.816,
+   0.151263158,
+   0.0,
+   -0.06882,
+   -0.06432
+  ]
+ }
+}

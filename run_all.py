@@ -9,6 +9,7 @@ from src.data import build_24h, build_6h, write_csvs
 from src.export import RESULTS_DIR, export_all
 from src.model import build_model
 from src.simplex import run_six_hour_demo
+from src.solar_export import run_solar_export
 from src.solve import solve
 
 
@@ -34,12 +35,18 @@ def main() -> None:
 
     export_all(model24, ds24, ipm24, model6, ds6, val24, val6, base24, base6, simplex6)
 
+    # Extension: separate six-hour scenario with solar export (own files, originals untouched)
+    export6 = run_solar_export(build_6h(df24), ds6)
+
     print(f"24h optimum  highs-ds  = {ds24.objective:.6f} EUR  (nit={ds24.nit})")
     print(f"             highs-ipm = {ipm24.objective:.6f} EUR  (nit={ipm24.nit}, |diff|={diff:.2e})")
     print(f"24h baselines: grid-only {base24['grid_only']['cost']:.4f}, "
           f"solar-only {base24['solar_only']['cost']:.4f}")
     print(f"6h optimum   highs-ds  = {ds6.objective:.6f} EUR  (nit={ds6.nit})")
     print(f"max validation residual 24h = {max(val24.values()):.2e}, 6h = {max(val6.values()):.2e}")
+    cmp6 = export6["comparison"]
+    print(f"6h + solar export      = {cmp6['z_export']:.6f} EUR  "
+          f"(saving {cmp6['saving']:.6f} EUR, {cmp6['saving_percent']:.3f} %)")
     for label, m, r in (("24h", model24, ds24), ("6h", model6, ds6)):
         sim = simultaneous_charge_discharge(m, r)
         if sim:

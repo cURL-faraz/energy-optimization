@@ -368,3 +368,22 @@ table.tab.classroom tr.zrow th { white-space: nowrap; color: var(--accent); }
 .thanks-slide .thanks h2 { font-size: var(--fs-display); margin-bottom: 8px; }
 .thanks-slide .thanks .sub { font-size: var(--fs-h3); color: var(--muted); margin-bottom: 28px; }
 table.tab.classroom td { min-width: 46px; }
+
+/* ---------- extension: solar export ---------- */
+.ext-compare { display: grid; grid-template-columns: 150px 1fr 36px 1.35fr; column-gap: 12px; row-gap: 10px; align-items: stretch; margin: 14px 0 16px; }
+.ext-h { font-size: var(--fs-small); color: var(--muted); padding-left: 16px; }
+.ext-h.new { color: var(--solar); font-weight: 600; }
+.ext-l { font-size: var(--fs-small); color: var(--muted); align-self: center; }
+.ext-a { align-self: center; text-align: center; color: var(--solar); font-size: 24px; }
+.ext-c { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 16px; display: flex; align-items: center; font-size: 20px; }
+.ext-c.muted { color: var(--muted); }
+.ext-c.new { border-color: var(--solar); }
+.reveal .ext-notes ul { margin: 0; }
+.reveal .ext-notes p { margin: 0; }
+.ext-kpis { margin: 0 0 12px; }
+.ext-kpis .kpi .v { font-size: 32px; }
+.reveal #table-export { width: 100%; }
+.reveal #table-export .xnew { color: var(--solar); }
+.reveal #table-export tr.total td { font-weight: 600; border-top: 1px solid var(--muted); }
+.reveal #ext-caption { margin: 8px 0 12px; }
+.reveal .ext-wide { max-width: none; }

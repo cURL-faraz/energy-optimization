@@ -66,6 +66,7 @@ generates — re-run it after any model or data change.
 | `src/solve.py` | `linprog` call (HiGHS) and result container |
 | `src/analysis.py` | schedule table, validation checks, duals, baselines |
 | `src/simplex.py` | exact tableau simplex for the 6-hour instance, initial-basis verification |
+| `src/solar_export.py` | separate six-hour extension: surplus solar sold to the grid (illustrative selling price) |
 | `src/export.py`, `src/report.py` | results files, presentation data, generated docs |
 | `docs/` | model (source of truth), simplex demonstration, duality, code walkthrough, assumptions, script, references |
 | `results/` | schedules (CSV), `optimization_results.json`, `simplex_iterations.json`, figures |

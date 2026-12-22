@@ -560,7 +560,7 @@
 </section>
 
 <!-- ===================================================== 16 INTERACTIVE SCHEDULE -->
-<section data-section="Results">
+<section data-section="Schedule">
   <h2>Explore the optimal schedule</h2>
   <div class="controls-row" id="sched-controls">
     <button class="btn on" data-h="horizon_24h">24 hours</button>
@@ -638,7 +638,7 @@
 </section>
 
 <!-- ===================================================== 18 VALIDATION -->
-<section data-section="Conclusion">
+<section data-section="Validation">
   <h2>Validation and limitations</h2>
   <div class="cols two">
     <div>
@@ -651,7 +651,7 @@
       <ul class="small">
         <li>Perfect foresight of demand, solar and price; real operation needs forecasts or a rolling horizon.</li>
         <li>Fixed efficiencies; no self-discharge or battery degradation cost.</li>
-        <li>No export of surplus solar; no unmet demand allowed.</li>
+        <li>No export of surplus solar (relaxed in the extension that follows); no unmet demand allowed.</li>
         <li>Energy-only tariff; hourly resolution.</li>
         <li>The formulation does not enforce mutually exclusive charge/discharge; exact either/or operation requires binaries (MILP). We check every solution instead.</li>
         <li>Synthetic, illustrative data.</li>
@@ -661,6 +661,75 @@
   <aside class="notes">
     Residuals are maximum violations of each constraint family and of the optimality conditions, recomputed from the solution.
     Be honest about the limitations; each one is a natural extension, often at the cost of leaving pure LP.
+  </aside>
+</section>
+
+<!-- ===================================================== EXTENSION 1: SOLAR EXPORT MODEL -->
+<section data-section="Extension" class="dense">
+  <h2>Extending the model: selling surplus solar energy</h2>
+  <p class="ext-wide">What if the building could <strong>sell</strong> the solar energy it does not use, \(A_t - r_t\), instead of wasting it?</p>
+  <div class="ext-compare">
+    <div class="ext-h"></div><div class="ext-h">Original model</div><div class="ext-h"></div><div class="ext-h new">Revised model</div>
+
+    <div class="ext-l">New variable</div>
+    <div class="ext-c muted">none: unused solar earns nothing</div>
+    <div class="ext-a">&rarr;</div>
+    <div class="ext-c new"><span>\(e_t \ge 0\): solar exported in hour \(t\) (kWh)</span></div>
+
+    <div class="ext-l">Solar constraint</div>
+    <div class="ext-c">\(r_t \le A_t\)</div>
+    <div class="ext-a">&rarr;</div>
+    <div class="ext-c new">\(r_t + e_t = A_t\)</div>
+
+    <div class="ext-l">Objective</div>
+    <div class="ext-c">\(\displaystyle \min\ \sum_{t=1}^{T} p_t\, g_t\)</div>
+    <div class="ext-a">&rarr;</div>
+    <div class="ext-c new">\(\displaystyle \min\ \sum_{t=1}^{T}\big(\underbrace{p_t^{buy} g_t}_{\text{cost}} - \underbrace{p_t^{sell} e_t}_{\text{revenue}}\big)\)</div>
+  </div>
+  <div class="cols two small ext-notes">
+    <ul>
+      <li>\(p_t^{buy} = p_t\) is the purchase price from before; \(p_t^{sell}\) is the price received per exported kWh.</li>
+      <li>Buying still costs money. Export revenue is subtracted, so it lowers the <strong>net</strong> bill.</li>
+    </ul>
+    <ul>
+      <li>Unchanged: energy balance, battery dynamics, battery limits and terminal condition.</li>
+      <li>\(e_t = A_t - r_t\) is exactly the solar not used on site, so no kWh is counted twice.</li>
+    </ul>
+  </div>
+  <div class="claim small-claim ext-wide"><strong>Still a linear program:</strong> \(e_t\) is continuous, and the new constraint and objective terms are linear. No binary or integer variables.</div>
+  <aside class="notes">
+    Now that we have covered our main energy-management problem, let's make the scenario a little more realistic. What happens if the building
+    can sell its unused solar electricity back to the grid instead of simply wasting it?
+    Only three things change: one new variable per hour, the solar limit becomes an allocation equality, and the objective gets a revenue term.
+    "Used on site" means r_t: solar that goes to the load or into the battery. Everything else in the model stays as it was.
+  </aside>
+</section>
+
+<!-- ===================================================== EXTENSION 2: SOLAR EXPORT RESULTS -->
+<section data-section="Extension" class="dense">
+  <h2>Six-hour results: with and without solar export</h2>
+  <div class="kpis ext-kpis">
+    <div class="kpi"><div class="v" data-x="comparison.z_original" data-fmt="eur4"></div><div class="l">\(Z_{\text{original}}\), no export</div></div>
+    <div class="kpi opt"><div class="v" data-x="comparison.z_export" data-fmt="eur4"></div><div class="l">\(Z_{\text{export}}\), with export</div></div>
+    <div class="kpi save"><div class="v" data-x="comparison.saving" data-fmt="eur4"></div><div class="l">\(Z_{\text{original}} - Z_{\text{export}}\)</div></div>
+    <div class="kpi save"><div class="v" id="ext-pct"></div><div class="l">\(\frac{Z_{\text{original}} - Z_{\text{export}}}{Z_{\text{original}}}\times 100\)</div></div>
+  </div>
+  <table class="data compact" id="table-export"></table>
+  <p class="caption ext-wide" id="ext-caption"></p>
+  <div class="cols two small ext-notes">
+    <div>
+      <p><strong>Why is the saving small?</strong> <span id="ext-why"></span></p>
+    </div>
+    <div>
+      <p><strong>When does selling pay?</strong> <span id="ext-when"></span></p>
+    </div>
+  </div>
+  <aside class="notes">
+    This is the six-hour sub-model, not the 24-hour result. Demand, solar, battery and the start and end state are the same as before; only the export option is new.
+    The selling price is our own illustrative assumption, not a real tariff.
+    Be open about the size of the saving: the original optimum already used every kWh of solar, so there was nothing wasted to sell.
+    The gain comes from selling in the last two hours, when the selling price is above the value of solar inside the building, and using more battery energy instead.
+    That internal value is the solar shadow price, minus alpha_t, that we interpreted on the duality slides.
   </aside>
 </section>
 
@@ -694,13 +763,6 @@
   <aside class="notes">Textbook sources for the simplex method and duality; Bland for the pivot rule; Huangfu and Hall for HiGHS's dual simplex.</aside>
 </section>
 
-<!-- ===================================================== APPENDIX B -->
-<section data-section="Appendix">
-  <h2>Appendix B: 24-hour data and optimal decisions</h2>
-  <div class="scroll" style="height:560px" id="table-24h"></div>
-  <aside class="notes">Backup: hourly inputs, decisions and balance-row shadow price for the full day.</aside>
-</section>
-
 <!-- ===================================================== THANK YOU -->
 <section data-section="Conclusion" class="thanks-slide">
   <div class="thanks">
@@ -709,6 +771,13 @@
     <p class="caption">Group 6 &middot; Linear Optimization &middot; Dr. Noshkaran</p>
   </div>
   <aside class="notes">Thank the audience and invite questions.</aside>
+</section>
+
+<!-- ===================================================== APPENDIX -->
+<section data-section="Appendix">
+  <h2>Appendix: 24-hour data and optimal decisions</h2>
+  <div class="scroll" style="height:560px" id="table-24h"></div>
+  <aside class="notes">Backup: hourly inputs, decisions and balance-row shadow price for the full day.</aside>
 </section>
 
 </div>
@@ -721,6 +790,7 @@
 <script src="vendor/plotly/plotly.min.js"></script>
 <script src="vendor/hljs/highlight.min.js"></script>
 <script src="js/data/results.js"></script>
+<script src="js/data/solar_export.js"></script>
 <script src="js/data/code_snippets.js"></script>
 <script src="js/format.js"></script>
 <script src="js/charts.js"></script>

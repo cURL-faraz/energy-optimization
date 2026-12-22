@@ -85,6 +85,7 @@ equalities, 4T inequalities (T = 24: 120 / 49 / 96; T = 6: 30 / 13 / 24).
    `s_t = S_0`) satisfies every constraint, so the LP is feasible; the objective is bounded below by 0
    because `p_t > 0` and `g_t ≥ 0`. An optimum therefore exists.
 2. Grid export is not modelled; surplus solar must be stored or curtailed (`r_t < A_t`).
+   (A separate six-hour extension with export is described in `assumptions_and_limitations.md`.)
 3. The terminal condition prevents the optimizer from "selling" the initial stored energy for free.
 4. **Simultaneous charging and discharging is not excluded.** Doing both in the same hour wastes energy
    (round-trip factor η_cη_d ≈ 0.9025); since curtailment is free there is normally no incentive, but the

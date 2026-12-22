@@ -102,6 +102,56 @@
       desc(s24) + '; 6 h ' + desc(s6) + '. Tolerance 10<sup>\u22126</sup>. Residuals are exported rounded to 9 decimals.';
   }
 
+  /* six-hour extension with solar export: every number comes from solar_export.js */
+  function solarExport() {
+    var X = window.SOLAR_EXPORT, h = X.hourly, n = F.num;
+    function eur(v, k) { return (v < 0 ? '\u2212' : '') + '\u20ac' + Math.abs(v).toFixed(k); }
+    function sum(k) { return h[k].reduce(function (a, b) { return a + b; }, 0); }
+    document.querySelectorAll('[data-x]').forEach(function (e) {
+      e.innerHTML = F.fmt[e.getAttribute('data-fmt')](F.get(X, e.getAttribute('data-x')));
+    });
+    document.getElementById('ext-pct').textContent = X.comparison.saving_percent.toFixed(2) + '%';
+
+    // [key, header, decimals, total?, class]
+    var cols = [['clock', 'hour'], ['price_buy', 'p<sup>buy</sup>', 3], ['price_sell', 'p<sup>sell</sup>', 3, 0, 'xnew'],
+      ['solar_avail', 'A', 2, 1], ['demand', 'D', 2, 1], ['g', 'g', 3, 1], ['r', 'r', 3, 1], ['e', 'e', 3, 1, 'xnew'],
+      ['c', 'c', 3, 1], ['d', 'd', 3, 1], ['s', 's', 3], ['purchase_cost', 'cost', 4, 1], ['export_revenue', 'revenue', 4, 1, 'xnew'],
+      ['net_cost', 'net', 4, 1]];
+    function cls(c) { return c[4] ? ' class="' + c[4] + '"' : ''; }
+    function show(v, k) { return (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(k); }
+    document.getElementById('table-export').innerHTML =
+      '<thead><tr>' + cols.map(function (c) { return '<th' + cls(c) + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      h.t.map(function (_, i) {
+        return '<tr>' + cols.map(function (c) {
+          var v = h[c[0]][i];
+          return '<td' + cls(c) + '>' + (typeof v === 'number' ? show(v, c[2]) : v) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '<tr class="total">' + cols.map(function (c, i) {
+        return '<td' + cls(c) + '>' + (i === 0 ? 'total' : c[3] ? show(sum(c[0]), c[2]) : '') + '</td>';
+      }).join('') + '</tr></tbody>';
+
+    var both = X.simultaneous_import_export;
+    document.getElementById('ext-caption').innerHTML = 'Energy in kWh, prices in EUR/kWh, money in EUR; s = stored energy at the end of the hour. ' +
+      'p<sup>sell</sup> is an <strong>illustrative assumption</strong> (' + Math.round(100 * X.sell_to_buy_ratio) +
+      '% of p<sup>buy</sup>), not a real tariff. Solved with HiGHS; all constraints checked. Hours with import and export together: ' +
+      (both.length ? both.join(', ') : 'none') + '.';
+
+    var unused = X.original_unused_solar;
+    document.getElementById('ext-why').innerHTML = (unused < 1e-6
+      ? 'The original optimum already used all its solar (unused: ' + n(unused, 2) + ' kWh). '
+      : 'The original optimum left ' + n(unused, 2) + ' kWh of solar unused. ') +
+      'With export, the building sells ' + n(X.exported_total, 2) + ' kWh for ' + eur(X.export_revenue, 4) +
+      ', but its grid purchases rise by ' + eur(X.purchase_cost - X.comparison.z_original, 4) + ' because the battery must cover the difference.';
+
+    var sold = [], val = [];
+    h.t.forEach(function (t, i) {
+      if (h.e[i] > 1e-6) { sold.push(h.clock[i].slice(0, 5)); val.push(h.price_sell[i].toFixed(3) + ' &gt; ' + X.original_solar_value[i].toFixed(3)); }
+    });
+    document.getElementById('ext-when').innerHTML = 'When p<sup>sell</sup> is above the value of solar inside the building, the dual \u2212\u03b1<sub>t</sub> of the original six-hour model. ' +
+      'That holds in the hours starting ' + sold.join(' and ') + ' (' + val.join('; ') + '). Saving at other price levels: ' +
+      X.sensitivity.map(function (s) { return Math.round(100 * s.ratio) + '%: ' + s.saving_percent.toFixed(2) + '%'; }).join(', ') + '.';
+  }
+
   /* x_B = B^-1 b of the starting basis, by hour (values from the exact tableau T2) */
   function tableXB() {
     var T2 = R.simplex.initial_tableaux.T2_initial_basis, T = R.simplex.instance.T;
@@ -223,7 +273,7 @@
     if (!R) { Reveal.initialize({ hash: true }); return; }
     var D = derived();
     fillBindings(D);
-    table6h(); table24h(); tableValidation(); tableXB(); tableRC0(); basisChecks(); basisMatrixFull(); codeSlide();
+    table6h(); table24h(); solarExport(); tableValidation(); tableXB(); tableRC0(); basisChecks(); basisMatrixFull(); codeSlide();
     window.SIMPLEX_VIEWER.build(document.getElementById('simplex-nav'));
     window.CHARTS.titleSpark(document.getElementById('title-spark'));
 

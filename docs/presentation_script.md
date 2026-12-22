@@ -1,4 +1,4 @@
-# Presentation Script (target 18–19 min, 5 speakers)
+# Presentation Script (target about 20 min, 5 speakers)
 
 Speaker allocation is a suggestion; adjust within the group. Times are cumulative targets.
 Numbers are shown on the slides from `results.js` — speakers should read them from the slide, not
@@ -25,13 +25,15 @@ memorise them, so the talk stays consistent with any re-run.
 | 17 | 24-hour schedule | Mohammad | –14:30 | Optimal vs grid-only vs solar-only cost. HiGHS is the solver software; highs-ds = dual revised simplex (its iterations are not the 18 manual pivots); highs-ipm = interior point cross-check. |
 | 18 | Dual of this model | Mohammad | –15:15 | Free duals for equalities, ≤ 0 for upper limits; SciPy marginals are these duals without sign change. |
 | 19 | Economic interpretation | Mohammad | –16:15 | λ_t vs p_t; value of solar; value of battery capacity; complementary slackness; strong duality gap ≈ 0. |
-| 20 | Explore the schedule | Mohammad | –16:45 | Hover one evening hour: discharge covers load, λ_t. |
+| 20 | Explore the schedule | Mohammad | –16:45 | Tell the day as a story with the slider: 03:00 (cheap: buy and charge), 13:00 (solar plus charging), 17:00 (discharge covers the load, no grid, λ_t < p_t), 20:00 (battery empty). Skip this slide if time is short. |
 | 21–22 | Code → slides, excerpts | Faraz | –17:45 | Repo holds the full code; run_all.py → results.js. Objective, balance constraint, solver call, extraction, validation — each tied to its equation. |
-| 23 | Validation & limitations | Faraz | –18:15 | Every constraint checked; simultaneous charge/discharge checked in every solution (none found); main assumptions. |
-| 24 | Conclusions | Faraz | –18:45 | Four takeaways. |
-| 25 | References | — | — | |
-| 26 | Appendix B | — | — | 24 h data table — backup for questions. |
-| 27 | Thank you | — | — | Final slide; leave visible during questions. |
+| 23 | Validation & limitations | Faraz | –18:15 | Every constraint checked; simultaneous charge/discharge checked in every solution (none found); main assumptions. Bridge: "we assumed no export; let us relax that one." |
+| 24 | Extension: selling surplus solar | Mohammad | –18:55 | "Now that we have covered our main energy-management problem, let's make the scenario a little more realistic. What happens if the building can sell its unused solar electricity back to the grid instead of simply wasting it?" Three changes only: e_t ≥ 0, r_t + e_t = A_t, revenue term in the objective. Still an LP. |
+| 25 | Six-hour results with export | Mohammad | –19:45 | Six-hour model, not the 24 h result; same data, illustrative selling price. Read the four figures. The saving is small because the original optimum already used all its solar; selling pays only when p_sell exceeds the solar shadow price −α_t (link to slide 19). |
+| 26 | Conclusions | Faraz | –20:15 | Four takeaways. |
+| 27 | References | — | — | |
+| 28 | Thank you | — | — | Last spoken slide; leave visible during questions. |
+| 29 | Appendix | — | — | 24 h data table — backup for questions. |
 
 ## Likely questions and where the answer is
 * *Why is no Phase I needed?* — `mathematical_model.md` §6.2; slide 11 (natural basis, no artificial variables).
@@ -39,5 +41,6 @@ memorise them, so the talk stays consistent with any re-run.
 * *Why are the d_t reduced costs not −p_t?* — §6.3 derivation; terminal + dynamics rows tie discharge to recharging in hour 1.
 * *What does λ_t mean, and why can it be below p_t?* — `duality_analysis.md`; finite-difference check confirms λ_t.
 * *Can the battery charge and discharge simultaneously?* — `assumptions_and_limitations.md`.
+* *Why does selling solar save so little?* — slide 25: no solar was unused in the original six-hour optimum; see the extension section of `assumptions_and_limitations.md`.
 * *Is the dual unique?* — 6 h optimum is nondegenerate (unique dual); the 24 h optimum is degenerate, so HiGHS's dual is one optimal dual.
 * *How does the solver differ from our tableau?* — presolve, revised (matrix-factor) simplex, own start basis; same optimum.
