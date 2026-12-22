@@ -152,34 +152,6 @@
       X.sensitivity.map(function (s) { return Math.round(100 * s.ratio) + '%: ' + s.saving_percent.toFixed(2) + '%'; }).join(', ') + '.';
   }
 
-  /* x_B = B^-1 b of the starting basis, by hour (values from the exact tableau T2) */
-  function tableXB() {
-    var T2 = R.simplex.initial_tableaux.T2_initial_basis, T = R.simplex.instance.T;
-    var val = {};
-    T2.basis.forEach(function (b, i) { val[b] = T2.rhs[i]; });
-    var cols = [['g', 'g_'], ['s', 's_'], ['c', 'c_'], ['\u03c3<sup>r</sup>', '\u03c3solar['], ['\u03c3<sup>s</sup>', '\u03c3soc['],
-      ['\u03c3<sup>c</sup>', '\u03c3charge['], ['\u03c3<sup>d</sup>', '\u03c3discharge[']];
-    var html = '<thead><tr><th>t</th>' + cols.map(function (c) { return '<th>' + c[0] + '<sub>t</sub></th>'; }).join('') + '</tr></thead><tbody>';
-    for (var t = 1; t <= T; t++) {
-      html += '<tr><td>' + t + '</td>' + cols.map(function (c) {
-        var name = c[1] + t + (c[1].slice(-1) === '[' ? ']' : '');
-        return '<td>' + (name in val ? F.num(val[name], 2) : '<span class="muted">\u2013</span>') + '</td>';
-      }).join('') + '</tr>';
-    }
-    document.getElementById('table-xb').innerHTML = html + '</tbody>';
-  }
-
-  function tableRC0() {
-    var rc = R.simplex.initial_basis.reduced_costs_nonbasic_float, T = R.simplex.instance.T;
-    var html = '<thead><tr><th>t</th><th>c\u0304(r<sub>t</sub>)</th><th>c\u0304(c<sub>t</sub>)</th><th>c\u0304(d<sub>t</sub>)</th></tr></thead><tbody>';
-    function cell(k) {
-      if (!(k in rc)) return '<td class="muted">basic</td>';
-      return '<td class="' + (rc[k] < 0 ? 'c-neg' : '') + '">' + F.num(rc[k]) + '</td>';
-    }
-    for (var t = 1; t <= T; t++) html += '<tr><td>' + t + '</td>' + cell('r_' + t) + cell('c_' + t) + cell('d_' + t) + '</tr>';
-    document.getElementById('table-rc0').innerHTML = html + '</tbody>';
-  }
-
   function basisMatrixFull() {
     var B = R.simplex.initial_basis, rows = R.simplex.standard_form.rows;
     var html = '<table class="tab bm"><thead><tr><th></th>' + B.basis_column_order.map(function (c) { return '<th>' + F.varHTML(c) + '</th>'; }).join('') +
@@ -195,19 +167,6 @@
     function toggle() { box.hidden = !box.hidden; }
     document.getElementById('bmat-toggle').addEventListener('click', toggle);
     document.getElementById('bmat-close').addEventListener('click', toggle);
-  }
-
-  function basisChecks() {
-    var B = R.simplex.initial_basis, m = B.m_rows;
-    var items = [
-      [B.basis_rank_exact === m, 'Basis: exact rank ' + B.basis_rank_exact + ' of ' + m + ', det B = ' + B.basis_determinant_exact + '.'],
-      [B.multipliers_three_way_agree, 'Multipliers: B<sup>\u1d40</sup>y = c<sub>B</sub>, c<sub>B</sub><sup>\u1d40</sup>B<sup>\u22121</sup> and the formulas agree.'],
-      [B.reduced_costs_three_way_agree, 'Reduced costs: tableau z-row, c<sub>j</sub> \u2212 y<sup>\u1d40</sup>A<sub>j</sub> and the formulas agree.'],
-      [B.primal_feasible && !B.dual_feasible, 'Primal feasible: ' + (B.primal_feasible ? 'yes' : 'no') + '; dual feasible: ' + (B.dual_feasible ? 'yes' : 'no') + '.']
-    ];
-    document.getElementById('basis-checks').innerHTML = items.map(function (it) {
-      return '<li class="' + (it[0] ? '' : 'fail') + '"><span>' + it[1] + '</span></li>';
-    }).join('');
   }
 
   /* ---------------- code excerpts ---------------- */
@@ -273,7 +232,7 @@
     if (!R) { Reveal.initialize({ hash: true }); return; }
     var D = derived();
     fillBindings(D);
-    table6h(); table24h(); solarExport(); tableValidation(); tableXB(); tableRC0(); basisChecks(); basisMatrixFull(); codeSlide();
+    table6h(); table24h(); solarExport(); tableValidation(); basisMatrixFull(); codeSlide();
     window.BASIS_PROOF.build();
     window.SIMPLEX_VIEWER.build(document.getElementById('simplex-nav'));
     window.CHARTS.titleSpark(document.getElementById('title-spark'));

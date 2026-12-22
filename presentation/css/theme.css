@@ -335,8 +335,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 
 /* ---------- refinement: starting basis, basic solution, classroom tableau ---------- */
 .reveal .slides section.dense h2 { margin-bottom: 14px; }
-.cols.basis-cols { grid-template-columns: 0.95fr 1.05fr; gap: 32px; }
-.cols.three-tight { grid-template-columns: 1fr 1.05fr 0.95fr; gap: 26px; }
 .reveal ol.steps { margin: 6px 0 0 1.1em; padding: 0; }
 .reveal ol.steps li { margin-bottom: 7px; }
 .reveal ol.steps.tight li { margin-bottom: 4px; font-size: 15px; }
@@ -345,8 +343,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .det-h { margin-top: 8px !important; }
 .reveal .claim.small-claim { font-size: var(--fs-small); margin-top: 10px; padding: 8px 14px; }
 .eqline { font-size: 16px; margin: 4px 0 8px; }
-.reveal ul.derive { margin: 6px 0 6px 1em; font-size: 15px; }
-.reveal ul.derive li { margin-bottom: 3px; }
 .small-btn { font-size: 13px !important; padding: 4px 10px !important; }
 .bmat-full { position: absolute; left: 40px; right: 40px; top: 70px; bottom: 30px; background: var(--surface);
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; z-index: 20; }
@@ -434,3 +430,35 @@ table.tab.classroom td { min-width: 46px; }
 .big-arrow { font-size: 28px; color: var(--muted); text-align: center; }
 .proof-ops p { margin: 0 0 6px; }
 .det-row { display: grid; grid-template-columns: auto 30px auto 1fr; gap: 16px; align-items: center; font-size: 15px; }
+
+/* ---------- slide 13: feasibility, dual equations, z_j - c_j ---------- */
+:root { --rsol: #9D8CFF; --dis: #FF9F6B; }
+.reveal .eqs { border-collapse: collapse; font-size: 17px; margin: 0; }
+.reveal .eqs th, .reveal .eqs td { border: 0; border-bottom: 1px solid var(--line); padding: 0 18px 0 0; height: 40px; text-align: left; vertical-align: middle; font-weight: 400; white-space: nowrap; }
+.reveal .eqs thead th { height: 34px; color: var(--muted); font-size: 14px; }
+.reveal .eqs tr > th:first-child { color: var(--muted); font-size: 13px; text-align: right; padding-right: 14px; }
+.reveal .eqs small { font-size: 14px; color: var(--muted); }
+.reveal .eqs.wide { width: 100%; }
+.eqs [class^="v"], .deq [class^="v"] { border-radius: 4px; }
+.cols.dual-cols { grid-template-columns: auto 1fr; gap: 36px; }
+.reveal .dual-cols .stack > * + * { margin-top: 11px; }
+.dual-slide p { max-width: none; }
+.dual-slide .vg { color: var(--battery); } .dual-slide .vs { color: var(--solar); } .dual-slide .vc { color: var(--accent); }
+.dual-slide .vk { color: var(--slack); } .dual-slide .vr { color: var(--rsol); } .dual-slide .vd { color: var(--dis); }
+/* in steps 2, 3 and 5 a variable lights up in the equations only once it is picked */
+.dual-cols .eqs .vg, .dual-cols .eqs .vs, .dual-cols .eqs .vc, .dual-cols .eqs .vk, .dual-cols .eqs .vr, .dual-cols .eqs .vd { color: inherit; }
+.stage.pk-g .dual-cols .eqs .vg { color: var(--battery); background: rgba(61,214,140,.18); }
+.stage.pk-s .dual-cols .eqs .vs { color: var(--solar); background: rgba(242,180,65,.18); }
+.stage.pk-c .dual-cols .eqs .vc { color: var(--accent); background: rgba(60,198,232,.18); }
+.stage.pk-k .dual-cols .eqs .vk { color: var(--slack); background: rgba(240,140,192,.18); }
+.stage.pk-r .dual-cols .eqs .vr { color: var(--rsol); background: rgba(157,140,255,.2); }
+.stage.pk-d .dual-cols .eqs .vd { color: var(--dis); background: rgba(255,159,107,.18); }
+.stage.pk-zero .eqs td:nth-child(2) .vr, .stage.pk-zero .eqs td:nth-child(2) .vd { color: var(--faint); text-decoration: line-through; }
+.deq { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; }
+.reveal .deq p { margin: 0 0 5px; }
+.deq.f-g { border-color: var(--battery); } .deq.f-s { border-color: var(--solar); } .deq.f-c { border-color: var(--accent); }
+.deq.f-r { border-color: var(--rsol); } .deq.f-d { border-color: var(--dis); }
+.reveal .solve { border-collapse: collapse; margin: 4px 0 14px; font-size: 19px; }
+.reveal .solve th, .reveal .solve td { border: 0; border-bottom: 1px solid var(--line); padding: 0 34px 0 0; height: 56px; text-align: left; vertical-align: middle; font-weight: 400; }
+.reveal .solve th { color: var(--muted); }
+.reveal #table-zc .pos { color: var(--battery); font-weight: 600; }

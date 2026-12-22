@@ -111,3 +111,39 @@ def test_basis_alternatives_for_c1(model6):
         if name[0] in "cdr":
             rank = exact_rank([[row[k] for k in fixed + [j]] for row in A])
             assert rank == (36 if name[0] == "r" else 37), name
+
+
+def test_basic_solution_and_dual_derivation(demo, model6):
+    """Slide 13: x_B from the equations, w from one equation per basic column, z_j - c_j."""
+    from src.simplex import standard_form
+    A, b, c, cols, rows = standard_form(model6)
+    T, eta = model6.T, Fraction(19, 20)
+    p = [Fraction(str(v)) for v in model6.data["price_EUR_per_kWh"]]
+    P = model6.params
+    S0 = Fraction(str(P.S0))
+
+    # step 1: basic variables found by substitution, nonbasic variables = 0
+    x = dict.fromkeys(cols, Fraction(0))
+    for t in range(1, T + 1):
+        x[f"g_{t}"] = Fraction(str(model6.data["demand_kWh"].iloc[t - 1]))
+        x[f"s_{t}"] = S0
+        x[f"σsolar[{t}]"] = Fraction(str(model6.data["solar_available_kWh"].iloc[t - 1]))
+        x[f"σsoc[{t}]"] = Fraction(str(P.B)) - S0
+        x[f"σcharge[{t}]"] = Fraction(str(P.C_max))
+        x[f"σdischarge[{t}]"] = Fraction(str(P.D_max))
+    assert all(sum(a * x[n] for a, n in zip(row, cols)) == rhs for row, rhs in zip(A, b))
+    assert min(x.values()) >= 0
+
+    # steps 2-4: w has zeros on the limit rows and satisfies w'A_j = c_j on every basic column
+    w = p + [-p[0] / eta] * T + [p[0] / eta] + [Fraction(0)] * (4 * T)
+    zc = {n: sum(wi * row[j] for wi, row in zip(w, A)) - c[j] for j, n in enumerate(cols)}
+    basic = set(demo["initial_basis"]["basic_variables"])
+    assert all(zc[n] == 0 for n in basic)
+
+    # step 5: formulas for the nonbasic columns, and agreement with the tableau (opposite sign)
+    for t in range(1, T + 1):
+        assert zc[f"r_{t}"] == p[t - 1] > 0
+        assert zc[f"c_{t}"] == p[0] - p[t - 1]
+        assert zc[f"d_{t}"] == p[t - 1] - p[0] / (eta * eta)
+    rc = demo["initial_basis"]["reduced_costs_nonbasic"]
+    assert len(rc) == 17 and all(zc[n] == -Fraction(v) for n, v in rc.items())

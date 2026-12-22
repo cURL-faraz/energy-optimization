@@ -338,7 +338,7 @@
 </section>
 
 <!-- ===================================================== PROOF: B IS INVERTIBLE -->
-<section data-section="Method" class="dense proof-slide">
+<section data-section="Method" class="dense staged proof-slide">
   <h2>Why this basis is invertible</h2>
   <div class="stage-tabs"></div>
   <div class="stages">
@@ -454,51 +454,92 @@
   </aside>
 </section>
 
-<section data-section="Method" class="dense">
+<section data-section="Method" class="dense staged dual-slide">
   <h2>Basic solution, dual variables and reduced costs</h2>
-  <div class="cols three-tight">
-    <div class="small">
-      <h4>1 &middot; \(x_B = B^{-1}b\): primal feasible</h4>
-      <p class="eqline">\(g_t = D_t,\; s_t = S_0,\; c_1 = 0,\)<br>\(\sigma^r_t = A_t,\; \sigma^s_t = B - S_0,\; \sigma^c_t = C_{\max},\; \sigma^d_t = D_{\max}\)</p>
-      <table class="data compact" id="table-xb"></table>
-      <p class="caption">All values \(\ge 0\). \(c_1 = 0\) is <em>basic at zero</em>: the basic solution is degenerate (the basis stays invertible).</p>
-      <p>\(z_0 = \sum_{t=1}^{6} p_t D_t =\) <strong data-r="simplex.initial_basis.initial_objective_float" data-fmt="eur4"></strong></p>
+  <div class="stage-tabs"></div>
+  <div class="stages">
+
+    <div class="stage" data-title="1. Is it feasible?">
+      <div data-eqs="feasible"></div>
+      <p class="fragment claim small-claim ext-wide" data-ord="6">Every variable is \(\ge 0\), so the basis is <strong>primal feasible</strong> and we can start the <strong>primal simplex</strong> from it. (\(\htmlClass{vc}{c_1}=0\) is basic at zero: the solution is degenerate.)</p>
     </div>
-    <div class="small">
-      <h4>2 &middot; Dual variables from \(B^{\top}y = c_B\)</h4>
-      <p class="caption">equivalently \(y^{\top} = c_B^{\top}B^{-1}\); no full inverse needed: one equation per basic column.</p>
-      <table class="data compact left">
-        <thead><tr><th>row family</th><th>dual</th></tr></thead>
-        <tbody>
-          <tr><td>balance \(t\)</td><td>\(\lambda_t\) free</td></tr>
-          <tr><td>dynamics \(t\), terminal</td><td>\(\mu_t,\ \nu\) free</td></tr>
-          <tr><td>\(r_t\le A_t,\ s_t\le B\)</td><td>\(\alpha_t,\ \beta_t \le 0\)</td></tr>
-          <tr><td>\(c_t\le C_{\max},\ d_t\le D_{\max}\)</td><td>\(\gamma_t,\ \delta_t \le 0\)</td></tr>
-        </tbody>
+
+    <div class="stage" data-title="2. Slacks: α = β = γ = δ = 0">
+      <span class="fragment stage-in"></span>
+      <div class="cols dual-cols">
+        <div data-eqs="duals"></div>
+        <div class="small stack">
+          <p>Is it optimal? Take \(w^{\top}=(\lambda,\mu,\nu,\alpha,\beta,\gamma,\delta)\), one dual variable per constraint, and test \(z_j-c_j = w^{\top}A_j-c_j\).</p>
+          <p class="fragment">For every <strong>basic</strong> variable \(z_j-c_j=0\).</p>
+          <p class="fragment" data-pick="k">A slack \(\htmlClass{vk}{\sigma}\) has cost 0 and a single 1, in its own row \(i\): \(\ A_{\sigma}=e_i\).</p>
+          <p class="fragment">So \(\ z_{\sigma}-c_{\sigma}=w^{\top}e_i-0=w_i\), &nbsp;the dual variable of that row.</p>
+          <p class="fragment">All slacks are basic, so \(w_i=0\) in every limit row:<br>
+            \(\htmlClass{vk}{\sigma^r_t}\Rightarrow\alpha_t=0,\quad \htmlClass{vk}{\sigma^s_t}\Rightarrow\beta_t=0,\quad \htmlClass{vk}{\sigma^c_t}\Rightarrow\gamma_t=0,\quad \htmlClass{vk}{\sigma^d_t}\Rightarrow\delta_t=0\)</p>
+          <p class="fragment claim small-claim">\(\alpha_t=\beta_t=\gamma_t=\delta_t=0\) for all \(t\). Only \(\lambda,\mu,\nu\) are left.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" data-title="3. Dual equations">
+      <span class="fragment stage-in"></span>
+      <div class="cols dual-cols">
+        <div data-eqs="dual0"></div>
+        <div class="small stack">
+          <p>Read each variable down the equations: coefficient &times; dual variable, summed, \(\le\) its cost.</p>
+          <div class="fragment deq f-g" data-pick="g">
+            <p>\(\htmlClass{vg}{g_t}:\quad \lambda_t\le p_t\)</p>
+            <p>\(g_t=D_t&gt;0\ \xRightarrow{\ \text{CSC}\ }\ \boldsymbol{\lambda_t=p_t}\)</p>
+          </div>
+          <div class="fragment deq f-s" data-pick="s">
+            <p>\(\htmlClass{vs}{s_t}\ (t\le 5):\quad \mu_t-\mu_{t+1}+\cancel{\beta_t}\le 0\)</p>
+            <p>\(\htmlClass{vs}{s_6}:\quad \mu_6+\nu+\cancel{\beta_6}\le 0\)</p>
+            <p>\(s_t=S_0&gt;0\ \xRightarrow{\ \text{CSC}\ }\ \boldsymbol{\mu_t-\mu_{t+1}=0,\quad \mu_6+\nu=0}\)</p>
+            <p class="caption">\(s_t\) has \(+1\) in dynamics \(t\) and \(-1\) in dynamics \(t+1\) (as \(-s_{t-1}\) there).</p>
+          </div>
+          <div class="fragment deq f-c" data-pick="c">
+            <p>\(\htmlClass{vc}{c_1}:\quad -\lambda_1-\eta_c\,\mu_1+\cancel{\gamma_1}\le 0\)</p>
+            <p>\(c_1\) is basic, so \(z_{c_1}-c_{c_1}=0\ \Rightarrow\ \boldsymbol{-\lambda_1-\eta_c\,\mu_1=0}\)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" data-title="4. Solve for λ, μ, ν">
+      <span class="fragment stage-in"></span>
+      <p class="ext-wide">\(6+6+1=13\) equations for 13 unknowns \(\lambda_1,\dots,\lambda_6,\ \mu_1,\dots,\mu_6,\ \nu\):</p>
+      <table class="solve">
+        <tr class="fragment"><th>from \(\htmlClass{vg}{g_t}\)</th><td>\(\lambda_t=p_t\)</td><td>\(\lambda=\) <span data-dual="lambda"></span></td></tr>
+        <tr class="fragment"><th>from \(\htmlClass{vs}{s_1},\dots,\htmlClass{vs}{s_5}\)</th><td>\(\mu_1=\mu_2=\dots=\mu_6\)</td><td>one common value \(\mu\)</td></tr>
+        <tr class="fragment"><th>from \(\htmlClass{vc}{c_1}\)</th><td>\(-\lambda_1-\eta_c\,\mu_1=0\ \Rightarrow\ \mu_1=-\dfrac{\lambda_1}{\eta_c}=-\dfrac{p_1}{\eta_c}\)</td><td>\(\mu_t=\) <span data-dual="mu"></span> for all \(t\)</td></tr>
+        <tr class="fragment"><th>from \(\htmlClass{vs}{s_6}\)</th><td>\(\nu=-\mu_6=\dfrac{p_1}{\eta_c}\)</td><td>\(\nu=\) <span data-dual="nu"></span></td></tr>
       </table>
-      <ul class="derive">
-        <li>slack columns (slacks \(&gt;0\)): \(0 - y_k = 0\Rightarrow \alpha_t=\beta_t=\gamma_t=\delta_t=0\), as complementary slackness requires</li>
-        <li>\(g_t\): \(\lambda_t = p_t\)</li>
-        <li>\(s_t\): \(\mu_t=\mu_{t+1}\); \(s_6\): \(\mu_6+\nu=0\)</li>
-        <li>\(c_1\) basic, so \(\bar c_{c_1}=0\) (its value is 0, this is <em>not</em> slackness): \(-\lambda_1-\eta_c\mu_1=0\)</li>
-      </ul>
-      <p class="eqline">\(\lambda_t=p_t,\quad \mu_t=-\dfrac{p_1}{\eta_c},\quad \nu=\dfrac{p_1}{\eta_c}\)</p>
+      <p class="fragment claim small-claim ext-wide">\(\lambda_t=p_t,\qquad \mu_t=-\dfrac{p_1}{\eta_c},\qquad \nu=\dfrac{p_1}{\eta_c},\qquad \alpha_t=\beta_t=\gamma_t=\delta_t=0\)</p>
+      <p class="fragment ext-wide">We used one equation per basic column, which together say \(w^{\top}B=c_B^{\top}\). So this is \(\ w^{\top}=c_B^{\top}B^{-1}\), found without computing \(B^{-1}\).</p>
     </div>
-    <div class="small">
-      <h4>3 &middot; Reduced costs \(\bar c_j = c_j - z_j\), \(z_j = y^{\top}A_j\)</h4>
-      <p class="eqline">\(\bar c_{r_t}=-p_t,\quad \bar c_{c_t}=p_t-p_1,\quad \bar c_{d_t}=-p_t+\dfrac{p_1}{\eta_c\eta_d}\)</p>
-      <table class="data compact" id="table-rc0"></table>
-      <p class="caption">Minimisation: \(\bar c_j &lt; 0\) (red) can enter.</p>
-      <ul class="checks" id="basis-checks"></ul>
+
+    <div class="stage" data-title="5. Is it optimal?">
+      <span class="fragment stage-in"></span>
+      <div class="cols dual-cols">
+        <div data-eqs="solved"></div>
+        <div class="small stack">
+          <p>\(z_j-c_j=c_B^{\top}B^{-1}A_j-c_j=w^{\top}A_j-c_j\), &nbsp;with \(c_j=0\) for \(r,c,d\).<br>For a minimum, optimality needs every \(z_j-c_j\le 0\).</p>
+          <div class="fragment deq f-r" data-pick="r"><p>\(\htmlClass{vr}{r_t}:\quad \lambda_t+\alpha_t=\boldsymbol{p_t}\)</p></div>
+          <div class="fragment deq f-c" data-pick="c"><p>\(\htmlClass{vc}{c_t}:\quad -\lambda_t-\eta_c\,\mu_t+\gamma_t=\boldsymbol{p_1-p_t}\)</p></div>
+          <div class="fragment deq f-d" data-pick="d"><p>\(\htmlClass{vd}{d_t}:\quad \lambda_t+\tfrac{1}{\eta_d}\mu_t+\delta_t=\boldsymbol{p_t-\tfrac{p_1}{\eta_c\eta_d}}\)</p></div>
+          <div class="fragment"><table class="data compact" id="table-zc"></table></div>
+        </div>
+      </div>
+      <p class="fragment claim small-claim ext-wide">One positive value is enough: \(z_{r_1}-c_{r_1}=p_1=\) <span data-dual="p1"></span> \(&gt;0\), so the basis is <strong>not optimal</strong>. Letting \(r_1\) enter lowers the cost from <span data-r="simplex.iterations.0.z_before" data-fmt="eur4"></span> to <span data-r="simplex.iterations.0.z_after" data-fmt="eur4"></span>.
+        <span class="caption">The next slides use \(\bar c_j=c_j-z_j\), the same number with the opposite sign.</span></p>
     </div>
   </div>
-  <p class="claim small-claim">Primal feasible, not dual feasible (some \(\bar c_j&lt;0\)) &rArr; not optimal. We continue with the <strong>primal simplex</strong>.</p>
   <aside class="notes">
-    First the basic solution: buy all demand, battery idle at S_0, all slacks at their limits, c_1 basic at zero. Degenerate, still a valid basis.
-    Then the duals from B transpose y = c_B: one equation per basic column. Slack columns give alpha=beta=gamma=delta=0. Grid columns give lambda_t = p_t.
-    Storage columns force all mu equal and nu = -mu. c_1 is basic, so its reduced cost is zero; that fixes mu = -p_1/eta_c. Note: c_1 is zero, so this is
-    not complementary slackness with a positive variable; it holds because c_1 is basic.
-    Reduced costs follow column by column. Negative ones exist, so the basis is primal feasible but not dual feasible, hence the primal simplex.
+    Five steps; press next, or click a step title to jump.
+    1. Same equations as before. Set the 17 nonbasic variables to zero: all r, all d, and c_2 to c_6. The terminal row gives s_6 = S_0, the dynamics carry it back to s_1, so c_1 = 0. Then the balance gives g = D and each limit row gives its slack. All nonnegative: feasible.
+    2. One dual variable per constraint. Slacks are basic, so z minus c is zero; their column is a unit vector, so z minus c is just the dual variable of that row. With c minus z it would be the negative of it; zero either way.
+    3. g and s are positive, so complementary slackness turns their dual constraints into equalities. c_1 is zero, so there we use that it is basic.
+    4. Solve from top to bottom.
+    5. Use w on the columns of r, c and d. A positive z minus c means the variable can lower the cost. r_1 can really enter with a positive step, so this is not only a sign: the cost drops.
   </aside>
 </section>
 
