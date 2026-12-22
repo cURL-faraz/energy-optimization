@@ -29,6 +29,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Browsers may reuse css/js for 10 minutes. A version per commit in the URL keeps
+      # a new index.html from being shown with an old stylesheet or script.
+      - name: Version the css and js links
+        run: |
+          sed -i -E "s#(href|src)=\"((css|js)/[^\"?]+)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" presentation/index.html
+          test "$(grep -cE "(css|js)/[^\"]+\?v=${GITHUB_SHA::8}\"" presentation/index.html)" -eq "$(grep -cE '(href|src)="(css|js)/' presentation/index.html)"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
