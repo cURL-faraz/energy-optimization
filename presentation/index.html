@@ -408,22 +408,22 @@
     <div class="stage" data-title="4. det H">
       <span class="fragment stage-in"></span>
       <div class="det-row">
-        <div>\[H=\left[\begin{array}{cccccc|c}1&&&&&&-\eta_c\\-1&1&&&&&\\&-1&1&&&&\\&&-1&1&&&\\&&&-1&1&&\\&&&&-1&1&\\ \hline &&&&&1&0\end{array}\right]\]</div>
-        <div class="big-arrow">&rarr;</div>
-        <div class="fragment" data-with="h2">\[\left[\begin{array}{cccccc|c}1&&&&&&0\\-1&1&&&&&\\&-1&1&&&&\\&&-1&1&&&\\&&&-1&1&&\\&&&&-1&1&\\ \hline &&&&&0&\htmlClass{vc}{\eta_c}\end{array}\right]\]</div>
+        <div>\[H=\left[\begin{array}{cccccc|c}1&&&&&&\htmlClass{vc}{-\eta_c}\\ \hline -1&1&&&&&\\&-1&1&&&&\\&&-1&1&&&\\&&&-1&1&&\\&&&&-1&1&\\&&&&&1&0\end{array}\right]\]</div>
         <div class="small stack">
-          <p class="fragment"><strong>a)</strong> \(R_{\text{term}} \leftarrow R_{\text{term}}-\sum_t R_{\text{dyn},t}\): the 1 becomes 0, the 0 becomes \(\eta_c\).</p>
-          <p class="fragment" data-key="h2"><strong>b)</strong> \(R_{\text{dyn},1} \leftarrow R_{\text{dyn},1}+R_{\text{term}}\): \(-\eta_c\) becomes 0.</p>
+          <p class="fragment"><strong>a)</strong> Column \(\htmlClass{vc}{c_1}\) has one entry, \(-\eta_c\), in row 1, column 7. Expand along it:<br>
+            \(\det H=(-1)^{1+7}\,(-\eta_c)\,\det M=-\eta_c\cdot\det M\)<br>
+            \(M\) is \(H\) without its first row and last column.</p>
+          <p class="fragment"><strong>b)</strong> Now \(\det M\), from the last column back to the first. The bottom row removes the 1 above the last entry (crossed out). Then expand along the <span class="vs">single entry</span> left; it is on the diagonal, so its sign is \(+\).</p>
         </div>
       </div>
-      <p class="fragment small ext-wide"><strong>c)</strong> Column \(\htmlClass{vc}{c_1}\) now has one entry, \(\eta_c\), on the diagonal. Expanding along it leaves the triangular block: \(\ \det H=\eta_c\cdot\det L\)</p>
-      <div class="fragment small ext-wide">
-        <p><strong>d)</strong> The last column of \(L\) has one entry, a 1 at the bottom. Remove the last row and column, and repeat from bottom to top:</p>
-        \[\det\underbrace{\begin{bmatrix}1&&&&&\\-1&1&&&&\\&-1&1&&&\\&&-1&1&&\\&&&-1&1&\\&&&&-1&1\end{bmatrix}}_{6\times 6}
-        =1\cdot\det\underbrace{\begin{bmatrix}1&&&&\\-1&1&&&\\&-1&1&&\\&&-1&1&\\&&&-1&1\end{bmatrix}}_{5\times 5}
-        =\;\cdots\;=\det\begin{bmatrix}1&0\\-1&1\end{bmatrix}=1\]
+      <div class="det-chain">
+        <div class="fragment"><div>\(\det M=\det\begin{bmatrix}-1&1&&&&\\&-1&1&&&\\&&-1&1&&\\&&&-1&1&\\&&&&-1&\cancel{1}\\&&&&&\htmlClass{vs}{1}\end{bmatrix}\)</div><p class="caption">\(R_{\text{dyn},6}\leftarrow R_{\text{dyn},6}-R_{\text{term}}\)<br>expand along \(s_6\): factor \(1\)</p></div>
+        <div class="fragment"><div>\(=1\cdot\det\begin{bmatrix}-1&1&&&\\&-1&1&&\\&&-1&1&\\&&&-1&\cancel{1}\\&&&&\htmlClass{vs}{-1}\end{bmatrix}\)</div><p class="caption">\(R_{\text{dyn},5}\leftarrow R_{\text{dyn},5}+R_{\text{dyn},6}\)<br>expand along \(s_5\): factor \(-1\)</p></div>
+        <div class="fragment"><div>\(=(-1)\det\begin{bmatrix}-1&1&&\\&-1&1&\\&&-1&\cancel{1}\\&&&\htmlClass{vs}{-1}\end{bmatrix}\)</div><p class="caption">\(R_{\text{dyn},4}\leftarrow R_{\text{dyn},4}+R_{\text{dyn},5}\)<br>expand along \(s_4\): factor \(-1\)</p></div>
+        <div class="fragment"><div>\(=(-1)^2\det\begin{bmatrix}-1&1&\\&-1&\cancel{1}\\&&\htmlClass{vs}{-1}\end{bmatrix}\)</div><p class="caption">\(R_{\text{dyn},3}\leftarrow R_{\text{dyn},3}+R_{\text{dyn},4}\)<br>expand along \(s_3\): factor \(-1\)</p></div>
+        <div class="fragment"><div>\(=(-1)^3\det\begin{bmatrix}-1&1\\0&-1\end{bmatrix}\)</div><p class="caption">\(2\times 2\): \((-1)(-1)-1\cdot 0=1\)<br>so \(\det M=(-1)^3\cdot 1=-1\)</p></div>
       </div>
-      <p class="fragment claim small-claim ext-wide">\(\det B=\det H=\eta_c\cdot 1=\eta_c=0.95\neq 0\). This agrees exactly with the determinant computed by the code (<span data-r="simplex.initial_basis.basis_determinant_exact"></span>).</p>
+      <p class="fragment claim small-claim ext-wide">\(\det B=\det H=-\eta_c\cdot(-1)=\eta_c=0.95\neq 0\). This agrees exactly with the determinant computed by the code (<span data-r="simplex.initial_basis.basis_determinant_exact"></span>).</p>
     </div>
 
     <div class="stage" data-title="5. What about r?">
@@ -449,7 +449,8 @@
     1. Definition of independence on the seven battery rows. The s columns force all coefficients to be equal, the c_j column forces one of them to zero, so all are zero. d_j works the same way.
     2. Balance and limit rows each own a 1 that no other row has in that column, so their coefficients are zero. Only the battery rows remain, already done. Full rank, invertible.
     3. Determinant as a second check. P is the terminal row minus all dynamics rows; U_t is the terminal row minus the dynamics rows after t. They clear everything outside the diagonal blocks.
-    4. One more use of P makes the c_1 column a single eta_c. L is triangular with ones, so det B = eta_c = 0.95.
+    4. Expand H along the c_1 column: one entry, minus eta_c, sign (-1)^(1+7) = +1, so det H = -eta_c det M. For M go from the last column back:
+       clear the upper 1 with the bottom row, expand, repeat until 2 by 2. The factors are 1, -1, -1, -1 and the 2 by 2 is 1, so det M = -1 and det B = eta_c = 0.95.
     5. r_t is g_t plus its solar slack, so it cannot be used.
   </aside>
 </section>
