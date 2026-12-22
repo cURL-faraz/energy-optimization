@@ -297,9 +297,29 @@ table.tab .ratio-c { color: var(--accent); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
 
 /* ---------- code ---------- */
-.code-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.code-tabs { display: flex; gap: 22px; margin-bottom: 20px; }
+.code-stage { --st: var(--accent); border-top: 2px solid var(--line); padding-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+.code-stage.st2 { --st: var(--violet); } .code-stage.st3 { --st: var(--battery); }
+.code-stage-name { width: 100%; font-size: 14px; color: var(--muted); }
+.code-stage.on { border-color: var(--st); } .code-stage.on .code-stage-name { color: var(--st); }
+.code-part { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 28px; align-items: start; }
+.code-src { min-width: 0; }
+.reveal .code-exp code { font-family: var(--mono); font-size: .9em; color: var(--accent); }
+.reveal .code-text h4 { margin: 0 0 2px; font-size: 17px; }
+.reveal .code-text p { font-size: 17px; line-height: 1.4; margin: 0 0 10px; max-width: none; }
+.reveal .code-text p.caption { font-size: 14px; }
+.code-eq { font-size: 17px; }
+.code-eq .katex-display { margin: 4px 0 12px; text-align: left; }
+.code-eq .katex-display > .katex { text-align: left; }
+.reveal #code-body > .claim { margin: 18px 0 0; max-width: none; }
+#code-body.multi .code-part { margin-bottom: 14px; }
+#code-body.multi .code-eq .katex-display { margin: 2px 0 6px; }
+#code-body.wide .code-part { grid-template-columns: 1fr; gap: 16px; }
+#code-body.wide .code-src { order: -1; }
+#code-body.wide .code-text { display: grid; grid-template-columns: 1fr; gap: 0; }
+#code-body.wide .code-exp { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .reveal pre.code {
-  margin: 0; width: 100%; box-shadow: none; font-size: 16px; line-height: 1.55;
+  margin: 0; width: 100%; box-shadow: none; font-size: 15px; line-height: 1.55;
   background: var(--surface); border: 1px solid var(--line-soft); border-radius: 8px;
 }
 .reveal pre.code code { font-family: var(--mono); padding: 14px 18px; max-height: 330px; display: block; overflow: auto; background: transparent; color: #D5DDEA; }

@@ -736,19 +736,13 @@
 <section data-section="Implementation">
   <h2>Implementation excerpts, linked to the model</h2>
   <div class="code-tabs" id="code-tabs"></div>
-  <div class="cols wide-right" style="gap:28px">
-    <div class="stack small">
-      <div id="code-eq" class="math-lg"></div>
-      <p id="code-desc" class="muted"></p>
-    </div>
-    <div>
-      <pre class="code"><code id="code-view" class="language-python"></code></pre>
-      <div class="code-meta" id="code-meta"></div>
-    </div>
-  </div>
+  <div id="code-body" aria-live="polite"></div>
   <aside class="notes">
-    Each excerpt is the real source, extracted at build time. Objective vector, the energy-balance rows, the solver call,
-    splitting x back into g, r, c, d, s, and two validation checks.
+    One level deeper than the pipeline: how selected steps are written. Every excerpt is the real source, extracted at build time.
+    Formulation: the price vector, then one matrix row per hour. Optimization: linprog hands the LP to HiGHS; Bland's rule is from our own
+    exact simplex for the six-hour model, not from HiGHS. Interpretation and verification: split the vector into five hourly arrays, then check it.
+    The two checks shown are examples; the module also checks battery dynamics, terminal state, bounds, dual feasibility and complementary slackness.
+    In the simplex code the stored cost row is c minus z, so "cost less than 0" is the same test as z minus c greater than 0 on the earlier slides.
   </aside>
 </section>
 

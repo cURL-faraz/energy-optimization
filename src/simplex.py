@@ -346,11 +346,13 @@ def initial_basis(model: LPModel, A, b, c, col_names, row_names) -> tuple[Tablea
 # --------------------------------------------------------------------------
 # Primal simplex with Bland's rule
 # --------------------------------------------------------------------------
+# [snippet:bland_entering]
 def bland_entering(tab: Tableau) -> int | None:
     for j in range(tab.n):                      # smallest index first
         if j not in tab.basis and tab.cost[j] < 0:
             return j
     return None
+# [/snippet]
 
 
 def bland_leaving(tab: Tableau, j: int):

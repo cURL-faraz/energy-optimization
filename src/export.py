@@ -21,7 +21,7 @@ RESULTS_DIR = ROOT / "results"
 FIG_DIR = RESULTS_DIR / "figures"
 PRESENTATION_DATA = ROOT / "presentation" / "js" / "data" / "results.js"
 CODE_SNIPPETS_JS = ROOT / "presentation" / "js" / "data" / "code_snippets.js"
-SNIPPET_SOURCES = ("src/model.py", "src/solve.py", "src/analysis.py")
+SNIPPET_SOURCES = ("src/model.py", "src/solve.py", "src/simplex.py", "src/analysis.py")
 
 
 def _clean(obj):

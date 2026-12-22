@@ -24,6 +24,12 @@ window.CODE_SNIPPETS = {
   "end_line": 46,
   "code": "res = linprog(\n    c=model.c,                       # objective  min sum_t p_t g_t\n    A_ub=model.A_ub, b_ub=model.b_ub,  # r_t <= A_t, s_t <= B, c_t <= C_max, d_t <= D_max\n    A_eq=model.A_eq, b_eq=model.b_eq,  # balance, battery dynamics, terminal s_T = S_0\n    bounds=model.bounds,             # g, r, c, d, s >= 0\n    method=method,                   # \"highs-ds\" (dual simplex) or \"highs-ipm\"\n)\nif res.status != 0:\n    raise RuntimeError(f\"{method} failed: {res.message}\")"
  },
+ "bland_entering": {
+  "file": "src/simplex.py",
+  "start_line": 350,
+  "end_line": 354,
+  "code": "def bland_entering(tab: Tableau) -> int | None:\n    for j in range(tab.n):                      # smallest index first\n        if j not in tab.basis and tab.cost[j] < 0:\n            return j\n    return None"
+ },
  "validation_balance": {
   "file": "src/analysis.py",
   "start_line": 71,

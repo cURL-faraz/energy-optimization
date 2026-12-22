@@ -171,35 +171,76 @@
   }
 
   /* ---------------- code excerpts ---------------- */
-  var SNIPPETS = [
-    { key: 'objective', label: 'Objective', tex: '\\min\\; Z = \\sum_{t} p_t\\, g_t', desc: 'Cost vector c: the price p<sub>t</sub> on the g block, zero on r, c, d, s.' },
-    { key: 'energy_balance', label: 'Energy balance', tex: 'g_t + r_t + d_t - c_t = D_t \\quad (\\lambda_t)', desc: 'One row of A<sub>eq</sub> per hour; the column index helper maps (variable, t) to the block layout.' },
-    { key: 'solver_call', label: 'Solver call', tex: '\\min\\, c^{\\top}x \\;\\text{s.t.}\\; A_{ub}x \\le b_{ub},\\; A_{eq}x = b_{eq},\\; x \\ge 0', desc: 'SciPy <code>linprog</code> with HiGHS; <code>highs-ds</code> for the solution, <code>highs-ipm</code> as a cross-check.' },
-    { key: 'extraction', label: 'Extraction', tex: 'x^* = [\\,g \\mid r \\mid c \\mid d \\mid s\\,]', desc: 'Split the solution vector back into the five hourly variable families.' },
-    { key: 'validation_balance', label: 'Validation', tex: '\\max_t \\lvert g_t + r_t + d_t - c_t - D_t \\rvert \\le \\varepsilon', desc: 'Every constraint family is re-checked on the returned solution.' },
-    { key: 'validation_duality', label: 'Strong duality', tex: 'b_{eq}^{\\top}y_{eq} + b_{ub}^{\\top}y_{ub} = c^{\\top}x^*', desc: 'Primal and dual objective values must coincide at the optimum.' }
+  // three stages, two tabs each; a tab has one or more parts (snippet key, formula, explanation) and a key message
+  var CODE_STAGES = [
+    { name: 'Formulation', tabs: [
+      { label: 'Objective vector', parts: [{ key: 'objective',
+        tex: '\\min\\; Z = \\sum_{t=1}^{T} p_t\\, g_t',
+        text: '<p>The objective vector assigns the hourly electricity prices to the grid purchases \\(g_t\\). All other variables get 0, because only grid purchases contribute directly to the original objective.</p>' }],
+        msg: 'The mathematical objective becomes the coefficient vector the LP solver needs.' },
+      { label: 'Energy-balance constraints', parts: [{ key: 'energy_balance',
+        tex: 'g_t + r_t + d_t - c_t = D_t',
+        text: '<p>One equality constraint per hour. Grid, solar and discharge get \\(+1\\) and charging gets \\(-1\\) in their columns of \\(A_{eq}\\). Demand goes to the right-hand side \\(b_{eq}\\).</p>' }],
+        msg: 'The energy-balance equation becomes a row of the constraint matrix.' }] },
+    { name: 'Optimization', tabs: [
+      { label: 'HiGHS solver call', wide: true, parts: [{ key: 'solver_call',
+        tex: '\\min\\; c^{\\top}x \\quad \\text{s.t.}\\quad A_{ub}x \\le b_{ub},\\;\\; A_{eq}x = b_{eq},\\;\\; x \\ge 0',
+        text: '<p>SciPy\u2019s <code>linprog</code> is the interface: it passes the complete LP to <strong>HiGHS</strong>, which performs the optimization.</p>' +
+          '<p><code>method</code> selects the HiGHS algorithm:<br><code>highs-ds</code>: dual revised simplex<br><code>highs-ipm</code>: interior-point method</p>' }],
+        msg: 'Here the solver receives the formulated LP and computes its solution.' },
+      { label: 'Bland\u2019s rule', parts: [{ key: 'bland_entering',
+        tex: 'j=\\min\\{\\,k:\\ \\bar c_k<0,\\ k\\text{ nonbasic}\\,\\}',
+        text: '<p class="caption">The code stores \\(\\bar c_k=c_k-z_k\\), so \\(\\bar c_k<0\\) is the test <span style="white-space:nowrap">\\(z_k-c_k>0\\)</span> of the earlier slides.</p>' +
+          '<p><strong>Our own</strong> tabular primal simplex for the six-hour model. It uses exact fractions (Python\u2019s <code>Fraction</code>), and Bland\u2019s rule for the entering and leaving variables, which prevents cycling.</p>' +
+          '<p>This is not HiGHS\u2019s internal algorithm. We check our result against HiGHS dual revised simplex.</p>' }],
+        msg: 'We did not rely only on an external solver: we implemented an exact, traceable simplex for the six-hour model.' }] },
+    { name: 'Interpretation and verification', tabs: [
+      { label: 'Solution extraction', parts: [{ key: 'extraction',
+        tex: '\\begin{aligned}x=[\\,&g_1,\\ldots,g_T\\mid r_1,\\ldots,r_T\\mid\\\\ &c_1,\\ldots,c_T\\mid d_1,\\ldots,d_T\\mid\\\\ &s_1,\\ldots,s_T\\,]\\end{aligned}',
+        text: '<p>The solver returns one vector with all decision variables. <code>split</code> cuts it into five hourly arrays: grid purchases, solar usage, charging, discharging and stored energy.</p>' }],
+        msg: 'The raw solver output becomes interpretable hourly decisions.' },
+      { label: 'Validation', parts: [
+        { key: 'validation_balance', title: 'A. Primal feasibility: energy balance',
+          tex: '\\max_t\\,\\lvert g_t+r_t+d_t-c_t-D_t\\rvert\\le\\varepsilon',
+          text: '<p>We recompute the balance of every hour from the solution. A violation above the tolerance raises an error.</p>' },
+        { key: 'validation_duality', title: 'B. Primal-dual optimality: strong duality',
+          tex: '\\lvert Z_P-Z_D\\rvert\\le\\varepsilon',
+          text: '<p>\\(Z_D\\) is computed from the dual multipliers and compared with the solver\u2019s primal objective \\(Z_P\\). At an optimum they must agree.</p>' }],
+        msg: 'A checks primal feasibility; B checks that the primal and dual objectives agree. <span class="caption">Two examples: the module also checks battery dynamics, terminal state, bounds, dual feasibility and complementary slackness.</span>' }] }
   ];
   function codeSlide() {
-    var CS = window.CODE_SNIPPETS || {}, tabs = document.getElementById('code-tabs');
-    var avail = SNIPPETS.filter(function (s) { return CS[s.key]; });
-    function show(s) {
-      var sn = CS[s.key], code = document.getElementById('code-view');
-      code.textContent = sn.code;
-      code.removeAttribute('data-highlighted');
-      if (window.hljs) window.hljs.highlightElement(code);
-      katex.render(s.tex, document.getElementById('code-eq'), { displayMode: true, throwOnError: false });
-      document.getElementById('code-desc').innerHTML = s.desc;
-      document.getElementById('code-meta').innerHTML = '<code>' + sn.file + '</code>, lines ' + sn.start_line + '\u2013' + sn.end_line;
-      Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle('on', b.getAttribute('data-k') === s.key); });
+    var CS = window.CODE_SNIPPETS || {}, bar = document.getElementById('code-tabs'), body = document.getElementById('code-body');
+    function partHTML(p) {
+      var sn = CS[p.key];
+      var code = sn ? '<pre class="code"><code class="language-python"></code></pre><div class="code-meta"><code>' + sn.file + '</code>, lines ' + sn.start_line + '\u2013' + sn.end_line + '</div>'
+        : '<p class="c-neg">Excerpt ' + p.key + ' is missing: run python run_all.py</p>';
+      return '<div class="code-part"><div class="code-text">' + (p.title ? '<h4>' + p.title + '</h4>' : '') + '<div class="code-eq"></div><div class="code-exp">' + p.text + '</div></div><div class="code-src">' + code + '</div></div>';
     }
-    avail.forEach(function (s) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn'; b.textContent = s.label; b.setAttribute('data-k', s.key);
-      b.addEventListener('click', function () { show(s); });
-      tabs.appendChild(b);
+    function show(tab, btn) {
+      body.className = (tab.wide ? 'wide' : '') + (tab.parts.length > 1 ? ' multi' : '');
+      body.innerHTML = tab.parts.map(partHTML).join('') + '<p class="claim small-claim">' + tab.msg + '</p>';
+      tab.parts.forEach(function (p, i) {
+        var el = body.children[i], code = el.querySelector('pre code');
+        katex.render(p.tex, el.querySelector('.code-eq'), { displayMode: true, throwOnError: false });
+        if (code) { code.textContent = CS[p.key].code; if (window.hljs) window.hljs.highlightElement(code); }
+      });
+      renderMathInElement(body, { delimiters: [{ left: '\\(', right: '\\)', display: false }], throwOnError: false });
+      bar.querySelectorAll('.btn').forEach(function (b) { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', b === btn); });
+      bar.querySelectorAll('.code-stage').forEach(function (g) { g.classList.toggle('on', g.contains(btn)); });
+    }
+    CODE_STAGES.forEach(function (st, i) {
+      var g = document.createElement('div');
+      g.className = 'code-stage st' + (i + 1);
+      g.innerHTML = '<div class="code-stage-name">' + (i + 1) + '. ' + st.name + '</div>';
+      st.tabs.forEach(function (tab) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn small-btn'; b.textContent = tab.label;
+        b.addEventListener('click', function () { show(tab, b); b.blur(); });   // blur: arrow keys and space stay with the slides
+        g.appendChild(b);
+      });
+      bar.appendChild(g);
     });
-    if (avail.length) show(avail[0]);
-    else document.getElementById('code-view').textContent = 'code_snippets.js is missing: run python run_all.py';
+    show(CODE_STAGES[0].tabs[0], bar.querySelector('.btn'));
   }
 
   /* ---------------- section indicator ---------------- */
