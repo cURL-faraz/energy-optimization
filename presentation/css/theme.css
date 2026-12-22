@@ -97,6 +97,7 @@ html, body { background: var(--bg); font-family: var(--sans); }
 .c-accent { color: var(--accent); }
 .c-violet { color: var(--violet); }
 .c-neg { color: var(--neg); }
+.c-elig { color: var(--battery); }
 
 /* ---------- layout helpers ---------- */
 .cols { display: grid; gap: 40px; align-items: start; }
@@ -278,7 +279,7 @@ table.tab tr.prow td { background: rgba(60, 198, 232, .12); }
 table.tab tbody tr.prow th { background: #133247; color: var(--accent); }
 table.tab tr.prow td.pel { background: var(--accent); color: #04121A; font-weight: 500; }
 table.tab tr.zrow td, table.tab tr.zrow th { position: sticky; bottom: 0; background: var(--surface-2); border-top: 1px solid var(--line); }
-table.tab td.neg { color: var(--neg); }
+table.tab td.elig { color: var(--battery); }
 table.tab .rhs { border-left: 1px solid var(--line); }
 table.tab .ratio-c { color: var(--accent); }
 .legend-inline { font-size: 13px; color: var(--muted); display: flex; gap: 16px; margin-top: 6px; }

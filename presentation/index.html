@@ -529,8 +529,7 @@
           <div class="fragment"><table class="data compact" id="table-zc"></table></div>
         </div>
       </div>
-      <p class="fragment claim small-claim ext-wide">One positive value is enough: \(z_{r_1}-c_{r_1}=p_1=\) <span data-dual="p1"></span> \(&gt;0\), so the basis is <strong>not optimal</strong>. Letting \(r_1\) enter lowers the cost from <span data-r="simplex.iterations.0.z_before" data-fmt="eur4"></span> to <span data-r="simplex.iterations.0.z_after" data-fmt="eur4"></span>.
-        <span class="caption">The next slides use \(\bar c_j=c_j-z_j\), the same number with the opposite sign.</span></p>
+      <p class="fragment claim small-claim ext-wide">One positive value is enough: \(z_{r_1}-c_{r_1}=p_1=\) <span data-dual="p1"></span> \(&gt;0\), so the basis is <strong>not optimal</strong>. Letting \(r_1\) enter lowers the cost from <span data-r="simplex.iterations.0.z_before" data-fmt="eur4"></span> to <span data-r="simplex.iterations.0.z_after" data-fmt="eur4"></span>.</p>
     </div>
   </div>
   <aside class="notes">
@@ -553,7 +552,7 @@
       <p>\(c_1 = 0\) is basic, so the starting basis is <strong>degenerate</strong>: a pivot could have step 0. To exclude cycling we use</p>
       <h4>Bland's rule</h4>
       <ul>
-        <li><strong>Entering</strong>: the eligible nonbasic variable (\(\bar c_j&lt;0\)) with the smallest index.</li>
+        <li><strong>Entering</strong>: the eligible nonbasic variable (\(z_j-c_j&gt;0\)) with the smallest index.</li>
         <li><strong>Leaving</strong>: among rows tied for the minimum ratio, the basic variable with the smallest index.</li>
       </ul>
       <p class="caption">Index order \(g, r, c, d, s, \sigma^r, \sigma^s, \sigma^c, \sigma^d\). Run: <span data-r="simplex.n_iterations"></span> pivots, <span data-r="simplex.n_degenerate_iterations"></span> of them degenerate.</p>
@@ -575,18 +574,18 @@
   <div class="cols wide-left">
     <div><div id="chart-rc0" class="chart"></div></div>
     <div class="small stack">
-      <p>All 17 nonbasic columns of the starting basis. Minimisation convention: <span class="c-neg">\(\bar c_j &lt; 0\)</span> is eligible to enter, grey is not.</p>
+      <p>All 17 nonbasic columns of the starting basis. For a minimum, <span class="c-elig">\(z_j-c_j&gt;0\)</span> is eligible to enter, grey is not. The value is the saving per kWh.</p>
       <ul>
         <li><span class="c-solar">\(r_t\)</span>: free solar instead of grid saves \(p_t\).</li>
-        <li><span class="c-battery">\(c_t\)</span>: charging in hour \(t\) instead of hour 1 costs \(p_t - p_1\).</li>
+        <li><span class="c-battery">\(c_t\)</span>: charging in hour \(t\) instead of hour 1 saves \(p_1 - p_t\).</li>
         <li><span class="c-battery">\(d_t\)</span>: discharging pays off only in the expensive late hours.</li>
       </ul>
-      <p>Eligible: <span data-d="eligible0"></span>. The most negative is <span data-d="mostNeg0"></span>, but Bland enters the <strong>smallest index</strong>: <strong class="c-accent" data-r="simplex.iterations.0.entering" data-fmt="var"></strong>.</p>
+      <p>Eligible: <span data-d="eligible0"></span>. The largest is <span data-d="largest0"></span>, but Bland enters the <strong>smallest index</strong>: <strong class="c-accent" data-r="simplex.iterations.0.entering" data-fmt="var"></strong>.</p>
       <p class="caption">Next step: ratio test on the <span data-r="simplex.iterations.0.entering" data-fmt="var"></span> column &rArr; <span data-r="simplex.iterations.0.leaving" data-fmt="var"></span> leaves, step \(\theta\) = <span data-r="simplex.iterations.0.theta_float" data-fmt="f3"></span>, cost <span data-r="simplex.iterations.0.z_before" data-fmt="eur4"></span> &rarr; <span data-r="simplex.iterations.0.z_after" data-fmt="eur4"></span>.</p>
     </div>
   </div>
   <aside class="notes">
-    Red bars are eligible, grey are not. Bland does not pick the most negative value (that would be Dantzig's rule); it picks the smallest index.
+    Coloured bars are eligible (z minus c positive), grey are not. Bland does not pick the largest value (that would be Dantzig's rule); it picks the smallest index.
     The ratio test then fixes the leaving variable; the next slide shows the full tableau.
   </aside>
 </section>
@@ -597,7 +596,7 @@
   <aside class="notes">
     Step through with the buttons (arrow keys still move slides). For each iteration: the entering variable chosen by Bland,
     the ratio test and leaving variable, the pivot element, row operations and the new objective. Classroom layout: one row per basic
-    variable, one column per variable plus RHS, and the objective row (reduced costs, z). The last step shows the optimal tableau.
+    variable, one column per variable plus RHS, and the objective row (z minus c, and z). The last step shows the optimal tableau.
   </aside>
 </section>
 
@@ -611,13 +610,13 @@
         <div class="kpi"><div class="v" data-r="simplex.highs_objective" data-fmt="eur4"></div><div class="l">HiGHS on the same LP</div></div>
       </div>
       <p>Exact value: \(z^* = \) <strong class="mono" data-r="simplex.optimal_objective_exact"></strong> EUR. Agrees with HiGHS: <span data-r="simplex.objective_agrees_with_highs" data-fmt="yesno"></span>.</p>
-      <p>All final reduced costs are nonnegative (smallest nonbasic: <span data-d="minFinalRC"></span>), so the basis is dual feasible as well as primal feasible: optimal.</p>
+      <p>Every final \(z_j-c_j\le 0\) (largest nonbasic: <span data-d="maxFinalZC"></span>), so the basis is dual feasible as well as primal feasible: optimal.</p>
       <p>Final simplex multipliers match the HiGHS duals up to <span data-r="simplex.max_abs_diff_multipliers_vs_highs" data-fmt="sci"></span>.</p>
     </div>
     <div><div id="chart-ztrace" class="chart"></div><div class="caption">Objective after each pivot. Status: <span data-r="simplex.status"></span>.</div></div>
   </div>
   <aside class="notes">
-    The stopping test is the certificate: primal feasible and all reduced costs nonnegative. The exact rational optimum equals
+    The stopping test is the certificate: primal feasible and every z minus c at most zero. The exact rational optimum equals
     the HiGHS value, and our final multipliers equal HiGHS's dual values. That closes the loop between hand method and solver.
   </aside>
 </section>

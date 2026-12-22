@@ -18,13 +18,14 @@
     var finalRC = Object.keys(S.final_reduced_costs).map(function (k) { return S.final_reduced_costs[k]; });
     var clk = S.instance.clock, src = S.instance.source_periods;
     var beta = h.beta.reduce(function (a, b) { return a + b; }, 0);
+    // results.js stores c_j - z_j; the slides show z_j - c_j
     var rc0 = S.initial_basis.reduced_costs_nonbasic_float;
     var elig = Object.keys(rc0).filter(function (k) { return rc0[k] < 0; });
-    var mostNeg = elig.reduce(function (a, k) { return rc0[k] < rc0[a] ? k : a; }, elig[0]);
+    var largest = elig.reduce(function (a, k) { return rc0[k] < rc0[a] ? k : a; }, elig[0]);
     return {
       priceVec6: '(' + H6.hourly.price.map(function (v) { return v.toFixed(3); }).join(', ') + ')',
       eligible0: elig.map(F.varHTML).join(', '),
-      mostNeg0: F.varHTML(mostNeg) + ' (' + F.num(rc0[mostNeg]) + ')',
+      largest0: F.varHTML(largest) + ' (' + F.num(-rc0[largest]) + ')',
       priceMaxClock: h.clock[h.price.indexOf(pmax)],
       priceMinClock: h.clock[h.price.indexOf(pmin)],
       priceRatio: (pmax / pmin).toFixed(1),
@@ -33,7 +34,7 @@
       nUb24: Object.keys(H24.duals.inequality).length, nUb6: Object.keys(H6.duals.inequality).length,
       window6: clk[0].slice(0, 5) + '\u2013' + clk[clk.length - 1].slice(6),
       sourcePeriods: src[0] + '\u2013' + src[src.length - 1],
-      minFinalRC: F.num(Math.min.apply(null, finalRC)),
+      maxFinalZC: F.num(-Math.min.apply(null, finalRC)),
       saveVsGrid: F.fmt.pct((grid - opt) / grid),
       saveVsSolar: F.fmt.pct((solar - opt) / solar),
       avgSolarValue: '\u20ac' + (-sunny.reduce(function (a, b) { return a + b; }, 0) / sunny.length).toFixed(3),

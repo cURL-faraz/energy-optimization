@@ -1,6 +1,7 @@
 /* Iteration navigator for the exact six-hour primal simplex (Bland's rule).
    Classroom tableau layout: one row per basic variable, one column per variable
-   plus RHS (and the ratio test), and a labelled objective row (reduced costs, z).
+   plus RHS (and the ratio test), and a labelled objective row (z_j - c_j, z).
+   results.js stores the opposite sign, c_j - z_j; it is negated here, for display only.
    Data: window.RESULTS.simplex (written by src/simplex.py via run_all.py).
    Navigation uses buttons only, so Reveal's keyboard shortcuts are untouched. */
 (function () {
@@ -70,10 +71,10 @@
       h.push('</tr>');
     });
 
-    h.push('<tr class="zrow"><th>obj. row: c\u0304<sub>j</sub></th>');
+    h.push('<tr class="zrow"><th>obj. row: z<sub>j</sub>\u2212c<sub>j</sub></th>');
     cols.forEach(function (c, j) {
-      var v = tab.reduced_costs[j], cls = [];
-      if (v < -1e-12) cls.push('neg');
+      var v = -tab.reduced_costs[j], cls = [];
+      if (v > 1e-12) cls.push('elig');
       if (Math.abs(v) < 1e-12) cls.push('zero');
       if (c === opts.entering) cls.push('pcol');
       h.push('<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + F.num(v) + '</td>');
@@ -83,7 +84,11 @@
     return h.join('');
   }
 
-  function arrowOps(s) { return s.replace(/<-/g, '\u2190'); }
+  function arrowOps(s) {
+    // z-row is shown as z_j - c_j, so its multiplier changes sign: "- (-49/250) R1" -> "- (49/250) R1"
+    if (s.indexOf('z-row') === 0) s = s.replace(/- \((-?)([^)]+)\)/, function (_, neg, v) { return '- (' + (neg ? '' : '-') + v + ')'; });
+    return s.replace(/<-/g, '\u2190');
+  }
 
   function build(root) {
     var S = R.simplex, its = S.iterations, N = its.length, NSTEPS = N + 1, k = 0;
@@ -126,11 +131,11 @@
         side.innerHTML =
           '<div class="panel"><dl class="facts">' +
             '<dt>status</dt><dd><strong class="c-battery">' + S.status + '</strong></dd>' +
-            '<dt>min c\u0304<sub>j</sub></dt><dd>' + F.num(Math.min.apply(null, Object.keys(S.final_reduced_costs).map(function (n) { return S.final_reduced_costs[n]; }))) + ' \u2265 0</dd>' +
+            '<dt>max z<sub>j</sub>\u2212c<sub>j</sub></dt><dd>' + F.num(-Math.min.apply(null, Object.keys(S.final_reduced_costs).map(function (n) { return S.final_reduced_costs[n]; }))) + ' \u2264 0</dd>' +
             '<dt>z*</dt><dd><strong>' + F.num(S.optimal_objective, 6) + '</strong> = ' + S.optimal_objective_exact + '</dd>' +
             '<dt>HiGHS</dt><dd>' + F.num(S.highs_objective, 6) + '</dd>' +
           '</dl></div>' +
-          '<div class="why">No nonbasic column has c\u0304<sub>j</sub> &lt; 0, so no variable can enter: the basis is optimal (primal and dual feasible).</div>';
+          '<div class="why">No nonbasic column has z<sub>j</sub>\u2212c<sub>j</sub> &gt; 0, so no variable can enter: the basis is optimal (primal and dual feasible).</div>';
         tabWrap.innerHTML = tableauHTML(fin, {});
         tabWrap.scrollTop = 0; tabWrap.scrollLeft = 0;
         return;
@@ -152,13 +157,13 @@
 
       side.innerHTML =
         '<div class="panel"><dl class="facts">' +
-          '<dt>entering</dt><dd><strong class="c-accent">' + F.varHTML(it.entering) + '</strong>&ensp;c\u0304 = ' + F.num(it.entering_reduced_cost_float) + '</dd>' +
+          '<dt>entering</dt><dd><strong class="c-accent">' + F.varHTML(it.entering) + '</strong>&ensp;z<sub>j</sub>\u2212c<sub>j</sub> = ' + F.num(-it.entering_reduced_cost_float) + '</dd>' +
           '<dt>leaving</dt><dd><strong>' + F.varHTML(it.leaving) + '</strong>&ensp;(row ' + F.rowName(it.pivot_row) + ')</dd>' +
           '<dt>pivot element</dt><dd>' + it.pivot_element + '</dd>' +
           '<dt>step \u03b8</dt><dd>' + F.num(it.theta_float) + (it.degenerate ? ' (degenerate)' : '') + '</dd>' +
           '<dt>cost z</dt><dd>' + F.num(it.z_before) + ' \u2192 <strong>' + F.num(it.z_after) + '</strong></dd>' +
         '</dl></div>' +
-        '<div class="why">Bland: ' + negs.length + ' columns have c\u0304 &lt; 0 (' + negs.map(F.varHTML).join(', ') +
+        '<div class="why">Bland: ' + negs.length + ' columns have z<sub>j</sub>\u2212c<sub>j</sub> &gt; 0 (' + negs.map(F.varHTML).join(', ') +
           '); the smallest index enters.</div>' +
         '<div class="panel ratio"><table class="data compact"><thead><tr><th>basic</th><th>a<sub>i</sub></th><th>ratio</th></tr></thead><tbody>' +
           ratioRows + '</tbody></table></div>' +
@@ -177,8 +182,8 @@
     next.addEventListener('click', function () { show(k + 1); });
 
     var legend = el('div', 'legend-inline',
-      '<span>Tableau before each pivot (last step: optimal tableau). Last row: objective row c\u0304<sub>j</sub>, z.</span>' +
-      '<span><span class="sw accent"></span>pivot column, row and element</span><span class="c-neg">c\u0304 &lt; 0: eligible</span>');
+      '<span>Tableau before each pivot (last step: optimal tableau). Last row: objective row z<sub>j</sub>\u2212c<sub>j</sub>, z.</span>' +
+      '<span><span class="sw accent"></span>pivot column, row and element</span><span class="c-elig">z<sub>j</sub>\u2212c<sub>j</sub> &gt; 0: eligible</span>');
     root.appendChild(legend);
     show(0);
   }
