@@ -44,7 +44,7 @@ Notebook walkthrough: `notebooks/energy_optimization.ipynb` (`.venv/bin/jupyter 
 
 ## Presentation
 
-**Live:** https://curl-faraz.github.io/energy-optimization/ (deployed from `presentation/` by `.github/workflows/pages.yml` on every push to `main` that changes it).
+**Live:** https://curl-faraz.github.io/energy-optimization/?v=2 (deployed from `presentation/` by `.github/workflows/pages.yml` on every push to `main` that changes it).
 
 Self-contained Reveal.js deck; all libraries are vendored in `presentation/vendor/` (no internet needed).
 Either open `presentation/index.html` directly in a browser, or serve it:
