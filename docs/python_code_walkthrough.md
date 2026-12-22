@@ -259,13 +259,13 @@ def solve(model: LPModel, method: str = "highs-ds") -> SolveResult:
 * `res.x` — the optimal vector x* of length 5T in the layout `[g | r | c | d | s]`; `model.split(res.x)` recovers the hourly arrays.
 * `res.eqlin.marginals` — one number per row of A_eq: λ_1..λ_T, μ_1..μ_T, ν.
 * `res.ineqlin.marginals` — one per row of A_ub: α, β, γ, δ (all ≤ 0); `res.ineqlin.residual` would be the slacks b_ub − A_ub x.
-* `res.lower.marginals` — sensitivity to the lower bounds x ≥ 0, i.e. the reduced costs c̄_j. Checked here: max |`res.lower.marginals` − (c − A_eqᵀλ − A_ubᵀα…)| = 2.0e-17 (24 h). `res.upper.marginals` are zero because no finite upper bounds are used.
+* `res.lower.marginals` — sensitivity to the lower bounds x ≥ 0, i.e. c_j − z_j, the opposite sign of the z_j − c_j used on the slides and in the documents. Checked here: max |`res.lower.marginals` − (c − A_eqᵀλ − A_ubᵀα…)| = 2.0e-17 (24 h). `res.upper.marginals` are zero because no finite upper bounds are used.
 
 **Sign convention.** All marginals are ∂Z*/∂(right-hand side). With our rows they equal the LP duals with no sign flip; ≤ rows give values ≤ 0. The finite-difference test in `docs/duality_analysis.md` §11 confirms this numerically.
 
 ## 4. `src/analysis.py` — making the numbers meaningful
 
-`schedule_table` builds one row per hour (data, decisions, duals) — this becomes `results/optimal_schedule_*.csv`. Reduced costs are recomputed from the duals:
+`schedule_table` builds one row per hour (data, decisions, duals) — this becomes `results/optimal_schedule_*.csv`. Reduced costs are recomputed from the duals (the code uses c_j − z_j, the opposite sign of z_j − c_j):
 
 ```python
 def reduced_costs(model: LPModel, result: SolveResult) -> np.ndarray:
@@ -285,7 +285,7 @@ slack = model.b_ub - model.A_ub @ x
 res["cs_ub"] = float(np.max(np.abs(result.ub_duals * slack)))
 ```
 
-The checks are: energy balance, battery dynamics, terminal state, all four upper limits, nonnegativity, objective = cᵀx, strong duality (primal = dual objective), dual signs, complementary slackness on the ≤ rows and on x ≥ 0, and dual feasibility (c̄ ≥ 0). Together these are the optimality conditions of LP: if all hold, x is optimal and the duals certify it.
+The checks are: energy balance, battery dynamics, terminal state, all four upper limits, nonnegativity, objective = cᵀx, strong duality (primal = dual objective), dual signs, complementary slackness on the ≤ rows and on x ≥ 0, and dual feasibility (z_j − c_j ≤ 0; in the code c_j − z_j ≥ 0). Together these are the optimality conditions of LP: if all hold, x is optimal and the duals certify it.
 
 ```python
 def dual_objective(model: LPModel, result: SolveResult) -> float:
@@ -338,7 +338,7 @@ def pivot(self, r: int, j: int) -> list[str]:
     return ops
 ```
 
-`standard_form` appends one slack column per ≤ row (`[A_eq 0; A_ub I]`). `initial_basis` pivots in g_t, s_t and the slacks (Stage 1), checks the terminal row, makes one degenerate pivot (Stage 2), then verifies the basis on the original matrix with exact rank, B⁻¹b ≥ 0, and three-way reduced costs. Bland's rule:
+`standard_form` appends one slack column per ≤ row (`[A_eq 0; A_ub I]`). `initial_basis` pivots in g_t, s_t and the slacks (Stage 1), checks the terminal row, makes one degenerate pivot (Stage 2), then verifies the basis on the original matrix with exact rank, B⁻¹b ≥ 0, and three-way reduced costs. The code stores the z-row as c_j − z_j, so its test `< 0` is the rule z_j − c_j > 0 of the slides. Bland's rule:
 
 ```python
 def bland_entering(tab: Tableau) -> int | None:

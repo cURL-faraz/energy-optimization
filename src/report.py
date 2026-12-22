@@ -51,6 +51,20 @@ def ex(s) -> str:
     return frs(q) if q.denominator == 1 else f"{frs(q)} ({f4(float(q))})"
 
 
+def neg(s) -> str:
+    """The documents use z_j - c_j; simplex.py and the result files store c_j - z_j."""
+    return frs(-Fr(s))
+
+
+def zrow_op(op: str) -> str:
+    """Row operation as text; the multiplier of the z-row changes sign with the convention."""
+    if not op.startswith("z-row"):
+        return op
+    head, rest = op.split("- (", 1)
+    mult, tail = rest.split(")", 1)
+    return f"{head}- ({neg(mult)}){tail}"
+
+
 def table(headers, rows) -> str:
     out = ["| " + " | ".join(map(str, headers)) + " |",
            "|" + "|".join("---" for _ in headers) + "|"]
@@ -155,7 +169,10 @@ def render_simplex(sim, exact, opt) -> str:
            "`results/simplex_initial_exact.json`, which `src/simplex.py` produces with exact rational "
            "arithmetic (`fractions.Fraction`). Fractions are exact; values in parentheses are the same "
            "numbers rounded to 4 decimals. The mathematics is defined in "
-           "`docs/mathematical_model.md` (§5–§6).\n"]
+           "`docs/mathematical_model.md` (§5–§6).\n",
+           "**Sign convention.** The z-row shows z_j − c_j, as on the slides: a positive value can lower "
+           "the cost. `src/simplex.py` and the result files store the opposite sign, c_j − z_j; it is "
+           "changed here when the document is written.\n"]
 
     # ---- 1. instance
     src = inst["source_periods"]
@@ -199,9 +216,9 @@ def render_simplex(sim, exact, opt) -> str:
                f"stages and then verified independently on the original matrix.\n")
     out.append(f"### Stage 1 — {ib['natural_basic_count']} natural basic variables\n")
     out.append("Each of these variables is pivoted (Gauss–Jordan) into its own row. A pivot with no "
-               "operations listed means the column was already a unit column.\n")
+               "operations listed means the column was already a unit column. The z-row starts as −c_j.\n")
     out.append(table(["row", "basic variable", "row operations"],
-                     [[s["row"], s["var"], "; ".join(s["ops"]) or "—"] for s in ib["stage1_pivots"]]) + "\n")
+                     [[s["row"], s["var"], "; ".join(map(zrow_op, s["ops"])) or "—"] for s in ib["stage1_pivots"]]) + "\n")
     examples = [f"balance[1]", "dynamics[1]", f"dynamics[{T}]", "solar_cap[1]", "soc_cap[1]"]
     out.append("After Stage 1 the canonical rows read (exact coefficients from the tableau):\n")
     for nm in examples:
@@ -225,7 +242,7 @@ def render_simplex(sim, exact, opt) -> str:
                f"(checked: {dp['rhs_unchanged']}). {dp['entering']} becomes basic **at value 0**. This is "
                f"exactly what Phase I would do with an artificial variable on the terminal row (it would "
                f"start at 0 and leave in one degenerate pivot). Row operations:\n")
-    out.append("```\n" + "\n".join(dp["row_operations"]) + "\n```\n")
+    out.append("```\n" + "\n".join(map(zrow_op, dp["row_operations"])) + "\n```\n")
     z0 = sum(pi * di for pi, di in zip(p, D))
     out.append("### Verification of the basis (independent of the tableau)\n")
     out.append(table(["check", "result"], [
@@ -257,58 +274,58 @@ def render_simplex(sim, exact, opt) -> str:
     out.append(f"Solving Bᵀy = c_B gives the simplex multipliers λ_t = p_t (balance rows), "
                f"μ_t = μ = −p_{k}/η_c = {ex(y['dynamics[1]'])} for every dynamics row, ν = −μ = "
                f"{ex(y['terminal'])} and 0 on all capacity rows (their slacks are basic). The reduced costs "
-               f"c̄_j = c_j − yᵀA_j of the nonbasic columns follow in closed form "
+               f"z_j − c_j = yᵀA_j − c_j of the nonbasic columns follow in closed form "
                f"(`docs/mathematical_model.md` §6.3, here with k = {k}):\n\n"
-               f"c̄(r_t) = −p_t,  c̄(c_t) = p_t − p_{k},  c̄(d_t) = p_{k}/(η_c η_d) − p_t.\n")
+               f"r_t: p_t,  c_t: p_{k} − p_t,  d_t: p_t − p_{k}/(η_c η_d).\n")
     rows4 = []
     for nm, val in rc.items():
         blk, t = parse(nm)
         if blk == "r":
-            form, fv = f"−p_{t}", -p[t - 1]
+            form, fv = f"p_{t}", p[t - 1]
         elif blk == "c":
-            form, fv = f"p_{t} − p_{k}", p[t - 1] - p[k - 1]
+            form, fv = f"p_{k} − p_{t}", p[k - 1] - p[t - 1]
         else:
-            form, fv = f"p_{k}/(η_cη_d) − p_{t}", p[k - 1] / (eta_c * eta_d) - p[t - 1]
-        q = Fr(val)
-        rows4.append([nm, ex(val), form, ex(frs(fv)), "✓" if fv == q else "✗",
+            form, fv = f"p_{t} − p_{k}/(η_cη_d)", p[t - 1] - p[k - 1] / (eta_c * eta_d)
+        q = -Fr(val)
+        rows4.append([nm, ex(q), form, ex(frs(fv)), "✓" if fv == q else "✗",
                       "< 0" if q < 0 else ("= 0" if q == 0 else "> 0")])
-    out.append(table(["nonbasic", "tableau z-row value", "closed form", "closed-form value", "equal",
+    out.append(table(["nonbasic", "z_j − c_j (tableau z-row)", "closed form", "closed-form value", "equal",
                       "sign"], rows4) + "\n")
     out.append(f"The code computes the reduced costs three ways (tableau z-row, Bᵀy = c_B, closed form) "
                f"and asserts that they agree exactly: **{ib['reduced_costs_three_way_agree']}**.\n")
     thr = p[k - 1] / (eta_c * eta_d)
-    pos_d = [nm for nm, v in rc.items() if nm.startswith("d_") and Fr(v) > 0]
-    neg_d = [nm for nm, v in rc.items() if nm.startswith("d_") and Fr(v) < 0]
-    out.append(f"**Why are {', '.join(pos_d)} positive?** In this basis the battery must end at S_0, and the "
+    loss_d = [nm for nm, v in rc.items() if nm.startswith("d_") and -Fr(v) < 0]
+    gain_d = [nm for nm, v in rc.items() if nm.startswith("d_") and -Fr(v) > 0]
+    out.append(f"**Why are {', '.join(loss_d)} negative?** In this basis the battery must end at S_0, and the "
                f"only basic battery variable that can compensate is {dp['entering']}. Discharging 1 kWh in hour t "
                f"saves p_t of grid energy, but the battery then needs 1/(η_cη_d) kWh of extra charging in "
                f"hour {k}, bought at p_{k}: cost p_{k}/(η_cη_d) = {ex(frs(thr))} EUR. For hours where "
                f"p_t < {f4(float(thr))} discharging loses money "
-               f"(p = {', '.join(f4(float(p[parse(n)[1] - 1])) for n in pos_d)} for {', '.join(pos_d)}); "
-               f"for {', '.join(neg_d)} it gains. So the discharge reduced costs are *not* simply −p_t.\n")
-    neg = [nm for nm, v in rc.items() if Fr(v) < 0]
+               f"(p = {', '.join(f4(float(p[parse(n)[1] - 1])) for n in loss_d)} for {', '.join(loss_d)}); "
+               f"for {', '.join(gain_d)} it gains. So z_j − c_j of d_t is *not* simply p_t.\n")
+    elig = [nm for nm, v in rc.items() if -Fr(v) > 0]
     out.append(f"**Primal or dual simplex?** The basis is primal feasible ({ib['primal_feasible']}) but not "
-               f"dual feasible (dual feasible: {ib['dual_feasible']}; {len(neg)} reduced costs are negative: "
-               f"{', '.join(neg)}). Primal simplex starts from a primal-feasible basis and keeps it "
-               f"feasible while z decreases; dual simplex would need a dual-feasible start (all c̄ ≥ 0). "
+               f"dual feasible (dual feasible: {ib['dual_feasible']}; {len(elig)} columns have z_j − c_j > 0: "
+               f"{', '.join(elig)}). Primal simplex starts from a primal-feasible basis and keeps it "
+               f"feasible while z decreases; dual simplex would need a dual-feasible start (all z_j − c_j ≤ 0). "
                f"The verified basis is therefore a valid start for the **primal simplex**, which is used "
                f"here. (The 24-hour model is solved by HiGHS dual revised simplex, which builds its own "
                f"starting basis internally; that is a separate computation.)\n")
 
     # ---- 5. Bland
     out.append("## 5. Pivot rule: Bland's rule\n")
-    out.append("* **Entering:** among nonbasic columns with c̄_j < 0, the one with the **smallest index** "
+    out.append("* **Entering:** among nonbasic columns with z_j − c_j > 0, the one with the **smallest index** "
                "(index order of §2).\n"
                "* **Leaving:** minimum-ratio test θ = min{ b̄_i / ā_ij : ā_ij > 0 }; among rows attaining the "
                "minimum, the row whose basic variable has the **smallest index**.\n"
-               "* Bland's rule guarantees termination even under degeneracy. Dantzig's most-negative rule "
+               "* Bland's rule guarantees termination even under degeneracy. Dantzig's rule (largest z_j − c_j) "
                "with tie-breaking is not guaranteed to avoid cycling and is not used. Arithmetic is exact.\n")
     out.append(f"Result: **{sim['n_iterations']} iterations**, {sim['n_degenerate_iterations']} of them "
                f"degenerate, status `{sim['status']}`.\n")
 
     # ---- 6. iterations
     out.append("## 6. The iterations\n")
-    out.append("Notation: c̄ = reduced cost, ā = entry of the entering column, b̄ = RHS. "
+    out.append("Notation: z_j − c_j = reduced cost, ā = entry of the entering column, b̄ = RHS. "
                "\"Value changes\" lists basic values (4 decimals) before → after the pivot.\n")
     prev_tab = sim["initial_tableaux"]["T2_initial_basis"]
     prev_z = ib["initial_objective"]
@@ -320,16 +337,16 @@ def render_simplex(sim, exact, opt) -> str:
         thetaq = Fr(it["theta"])
         ties = [r for r in ratios if Fr(r["ratio"]) == thetaq]
         out.append(f"### Iteration {it['iteration']}: {e} enters, {lv} leaves\n")
-        negs = ", ".join(f"{nm} (#{bidx[nm]}): {f4(v)}" for nm, v in it["negative_reduced_costs"].items())
-        out.append(f"* **Entering {e}** (index {bidx[e]}, c̄ = {ex(it['entering_reduced_cost'])}): smallest "
-                   f"index among the negative reduced costs {negs}.")
+        elig = ", ".join(f"{nm} (#{bidx[nm]}): {f4(-v)}" for nm, v in it["negative_reduced_costs"].items())
+        out.append(f"* **Entering {e}** (index {bidx[e]}, z_j − c_j = {ex(neg(it['entering_reduced_cost']))}): smallest "
+                   f"index among the columns with z_j − c_j > 0: {elig}.")
         tie_txt = (f"{len(ties)} rows tie at θ; Bland picks the smallest basic index → {lv}"
                    if len(ties) > 1 else "unique minimum, no tie")
         out.append(f"* **Leaving {lv}** (row {it['pivot_row']}): θ = {ex(it['theta'])} — {tie_txt}"
                    f"{'; degenerate pivot (θ = 0)' if it['degenerate'] else ''}.")
         out.append(f"* **Pivot element** ā = {ex(it['pivot_element'])}.")
         out.append(f"* **z:** {ex(prev_z)} → {ex(it['z_after_exact'])} EUR "
-                   f"(Δz = c̄·θ = {ex(frs(Fr(it['entering_reduced_cost']) * thetaq))}).")
+                   f"(Δz = −(z_j − c_j)·θ = {ex(frs(Fr(it['entering_reduced_cost']) * thetaq))}).")
         meaning = ENTER[be].format(t=te)
         stop = LEAVE[bl].format(t=tl)
         hrs = f" [hour {te} = {clock[te - 1]}]" if te else ""
@@ -348,7 +365,7 @@ def render_simplex(sim, exact, opt) -> str:
         out.append(table(["row", "basic", "ā", "b̄", "ratio b̄/ā", ""],
                          [[r["row"], r["basic"], ex(r["a"]), ex(r["rhs"]), ex(r["ratio"]),
                            "← min" if Fr(r["ratio"]) == thetaq else ""] for r in ratios]) + "\n")
-        out.append("Row operations:\n```\n" + "\n".join(it["row_operations"]) + "\n```\n")
+        out.append("Row operations:\n```\n" + "\n".join(map(zrow_op, it["row_operations"])) + "\n```\n")
         prev_tab, prev_z = it["tableau_after"], it["z_after_exact"]
 
     # ---- 7. optimality
@@ -356,9 +373,9 @@ def render_simplex(sim, exact, opt) -> str:
     xs = sim["optimal_solution"]
     xe = sim["optimal_solution_exact"]
     out.append("## 7. Optimality certificate\n")
-    out.append(f"After iteration {sim['n_iterations']} no nonbasic reduced cost is negative "
-               f"(minimum = {f4(min(frc.values()))}), so the basis is optimal for the minimization.\n")
-    out.append(table(["nonbasic", "final c̄"], [[k_, f4(v)] for k_, v in frc.items()]) + "\n")
+    out.append(f"After iteration {sim['n_iterations']} no nonbasic column has z_j − c_j > 0 "
+               f"(maximum = {f4(-min(frc.values()))}), so the basis is optimal for the minimization.\n")
+    out.append(table(["nonbasic", "final z_j − c_j"], [[k_, f4(-v)] for k_, v in frc.items()]) + "\n")
     out.append("**Optimal solution** (exact where nonzero):\n")
     out.append(table(["t", "clock", "g_t", "r_t", "c_t", "d_t", "s_t"],
                      [[t, clock[t - 1]] + [ex(xe[f"{b}_{t}"]) if f"{b}_{t}" in xe else "0"
@@ -375,7 +392,7 @@ def render_simplex(sim, exact, opt) -> str:
     out.append("## Appendix A — initial canonical tableau T2 (exact)\n")
     out.append("Rows are labelled by their basic variable. The 37 basic columns form an identity matrix "
                "and are omitted; only the nonbasic columns and the RHS are shown. The last row is the "
-               "reduced-cost (z) row; its RHS entry is z.\n")
+               "z-row with the values z_j − c_j; its RHS entry is z.\n")
     out.append(tableau_md(T2, cols, exact_vals=True) + "\n")
     out.append("## Appendix B — final (optimal) tableau (4 decimals)\n")
     out.append("Same layout; basic columns (identity) omitted.\n")
@@ -386,10 +403,10 @@ def render_simplex(sim, exact, opt) -> str:
 def tableau_md(tab, cols, exact_vals: bool) -> str:
     basis = tab["basis"]
     nb = [j for j, nm in enumerate(cols) if nm not in basis]
-    fmtv = (lambda v: frs(Fr(v))) if exact_vals else (lambda v: f"{float(v):g}")
+    fmtv = (lambda v: frs(Fr(v))) if exact_vals else (lambda v: f"{float(Fr(v)):g}")
     rows = [[f"**{b}**"] + [fmtv(tab["rows"][i][j]) for j in nb] + [fmtv(tab["rhs"][i])]
             for i, b in enumerate(basis)]
-    rows.append(["**c̄ (z-row)**"] + [fmtv(tab["reduced_costs"][j]) for j in nb] + [f"z = {fmtv(tab['z'])}"])
+    rows.append(["**z_j − c_j (z-row)**"] + [fmtv(neg(tab["reduced_costs"][j])) for j in nb] + [f"z = {fmtv(tab['z'])}"])
     return table(["basic"] + [cols[j] for j in nb] + ["RHS"], rows)
 
 
@@ -591,7 +608,7 @@ def render_duality(sim, opt, s24, s6, fdc) -> str:
 
     # 7. complementary slackness
     out.append("## 7. Complementary slackness\n")
-    out.append("For every ≤ row: slack × dual = 0. For every variable: x_j × c̄_j = 0.\n")
+    out.append("For every ≤ row: slack × dual = 0. For every variable: x_j × (z_j − c_j) = 0.\n")
     caps = {"solar_cap": ("solar_avail", "r", "alpha"), "soc_cap": (P["B"], "s", "beta"),
             "charge_cap": (P["C_max"], "c", "gamma"), "discharge_cap": (P["D_max"], "d", "delta")}
 
@@ -621,9 +638,9 @@ def render_duality(sim, opt, s24, s6, fdc) -> str:
         ye = np.array([H["duals"]["equality"][nm] for nm in m.eq_names])
         yu = np.array([H["duals"]["inequality"][nm] for nm in m.ub_names])
         x = np.concatenate([df[b].to_numpy() for b in "grcds"])
-        cbar = m.c - m.A_eq.T @ ye - m.A_ub.T @ yu
-        out.append(f"* {lbl}: min c̄_j = {cbar.min():.2e} (dual feasibility, ≥ 0 up to rounding), "
-                   f"max |x_j c̄_j| = {np.max(np.abs(x * cbar)):.1e}; validation residuals: cs_ub = "
+        zc = m.A_eq.T @ ye + m.A_ub.T @ yu - m.c
+        out.append(f"* {lbl}: max (z_j − c_j) = {zc.max():.2e} (dual feasibility, ≤ 0 up to rounding), "
+                   f"max |x_j (z_j − c_j)| = {np.max(np.abs(x * zc)):.1e}; validation residuals: cs_ub = "
                    f"{H['validation_max_residuals']['cs_ub']:.1e}, cs_bounds = "
                    f"{H['validation_max_residuals']['cs_bounds']:.1e}.")
     out.append("\nBinding rows can have a zero dual (degenerate binding, e.g. a limit that is just reached "
@@ -833,8 +850,8 @@ def render_walkthrough(fdc) -> str:
              f"* `res.eqlin.marginals` — one number per row of A_eq: λ_1..λ_T, μ_1..μ_T, ν.\n"
              f"* `res.ineqlin.marginals` — one per row of A_ub: α, β, γ, δ (all ≤ 0); "
              f"`res.ineqlin.residual` would be the slacks b_ub − A_ub x.\n"
-             f"* `res.lower.marginals` — sensitivity to the lower bounds x ≥ 0, i.e. the reduced costs "
-             f"c̄_j. Checked here: max |`res.lower.marginals` − (c − A_eqᵀλ − A_ubᵀα…)| = "
+             f"* `res.lower.marginals` — sensitivity to the lower bounds x ≥ 0, i.e. c_j − z_j, "
+             f"the opposite sign of the z_j − c_j used on the slides and in the documents. Checked here: max |`res.lower.marginals` − (c − A_eqᵀλ − A_ubᵀα…)| = "
              f"{fdc['lower_vs_cbar']:.1e} (24 h). `res.upper.marginals` are zero because no finite "
              f"upper bounds are used.\n\n"
              f"**Sign convention.** All marginals are ∂Z*/∂(right-hand side). With our rows they equal "
@@ -844,7 +861,7 @@ def render_walkthrough(fdc) -> str:
     # analysis.py
     o.append("## 4. `src/analysis.py` — making the numbers meaningful\n")
     o.append("`schedule_table` builds one row per hour (data, decisions, duals) — this becomes "
-             "`results/optimal_schedule_*.csv`. Reduced costs are recomputed from the duals:\n")
+             "`results/optimal_schedule_*.csv`. Reduced costs are recomputed from the duals (the code uses c_j − z_j, the opposite sign of z_j − c_j):\n")
     o.append(code(func("src/analysis.py", "reduced_costs")))
     o.append("`validate` is the proof that the solver output is physically meaningful. It does not trust "
              "the solver: it recomputes every constraint from x and the data and raises an error if any "
@@ -853,7 +870,7 @@ def render_walkthrough(fdc) -> str:
     o.append(code(lines("src/analysis.py", "slack = model.b_ub - model.A_ub @ x", 'res["cs_ub"] = ')))
     o.append("The checks are: energy balance, battery dynamics, terminal state, all four upper limits, "
              "nonnegativity, objective = cᵀx, strong duality (primal = dual objective), dual signs, "
-             "complementary slackness on the ≤ rows and on x ≥ 0, and dual feasibility (c̄ ≥ 0). "
+             "complementary slackness on the ≤ rows and on x ≥ 0, and dual feasibility (z_j − c_j ≤ 0; in the code c_j − z_j ≥ 0). "
              "Together these are the optimality conditions of LP: if all hold, x is optimal and the duals "
              "certify it.\n")
     o.append(code(func("src/analysis.py", "dual_objective")))
@@ -871,7 +888,8 @@ def render_walkthrough(fdc) -> str:
     o.append("`standard_form` appends one slack column per ≤ row (`[A_eq 0; A_ub I]`). `initial_basis` "
              "pivots in g_t, s_t and the slacks (Stage 1), checks the terminal row, makes one degenerate "
              "pivot (Stage 2), then verifies the basis on the original matrix with exact rank, B⁻¹b ≥ 0, "
-             "and three-way reduced costs. Bland's rule:\n")
+             "and three-way reduced costs. The code stores the z-row as c_j − z_j, so its test `< 0` is the "
+             "rule z_j − c_j > 0 of the slides. Bland's rule:\n")
     o.append(code(func("src/simplex.py", "bland_entering") + "\n\n" + func("src/simplex.py", "bland_leaving")))
     o.append("`primal_simplex` loops entering/leaving/pivot, asserting after each step that z did not "
              "increase and all RHS stay ≥ 0. `run_six_hour_demo` runs everything, cross-checks z* and "

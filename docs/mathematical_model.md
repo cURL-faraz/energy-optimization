@@ -133,26 +133,29 @@ Let `y = c_Bᵀ B⁻¹` (solve `Bᵀy = c_B`). With basic variables `g_t` (cost 
   `μ_T + ν = 0`. So all `μ_t = μ` and `ν = −μ`;
 * `c_k` basic: `0 − (−λ_k − η_c μ) = 0` ⇒ `μ = −p_k/η_c`.
 
-Reduced costs `c̄_j = c_j − yᵀA_j` of the nonbasic columns:
+Reduced costs `z_j − c_j = yᵀA_j − c_j` of the nonbasic columns (all have `c_j = 0`):
 
-$$\bar c_{r_t}=-p_t,\qquad \bar c_{c_t}=p_t-p_k,\qquad \bar c_{d_t}=-p_t+\frac{p_k}{\eta_c\eta_d}.$$
+$$z_{r_t}-c_{r_t}=p_t,\qquad z_{c_t}-c_{c_t}=p_k-p_t,\qquad z_{d_t}-c_{d_t}=p_t-\frac{p_k}{\eta_c\eta_d}.$$
 
-So the discharge reduced costs are **not** simply −p_t: discharging in hour t saves p_t but, through the
+A positive value means the variable can lower the cost. (`src/simplex.py` and the result files store the
+opposite sign, `c_j − z_j`; the slides and documents show `z_j − c_j`.)
+
+So the discharge values are **not** simply p_t: discharging in hour t saves p_t but, through the
 dynamics and terminal rows, must be replaced by extra charging in hour k at cost p_k/(η_cη_d). In the
-6-hour instance `c̄_{d_1}, c̄_{d_2}, c̄_{d_3} > 0` while `c̄_{d_4..6} < 0`. `src/simplex.py` computes the
+6-hour instance `z_j − c_j < 0` for `d_1, d_2, d_3`, and `> 0` for `d_4, d_5, d_6`. `src/simplex.py` computes the
 reduced costs (i) from the tableau z-row, (ii) from `Bᵀy = c_B`, (iii) from this formula, and asserts
 that the three agree exactly.
 
 ### 6.4 Primal or dual simplex?
 * **Primal simplex** starts from a *primal-feasible* basis (`x_B = B⁻¹b ≥ 0`) and keeps primal feasibility
-  while improving the objective; it stops when all reduced costs are ≥ 0 (minimization).
-* **Dual simplex** starts from a *dual-feasible* basis (all reduced costs ≥ 0) that may be primal
+  while improving the objective; it stops when all `z_j − c_j ≤ 0` (minimization).
+* **Dual simplex** starts from a *dual-feasible* basis (all `z_j − c_j ≤ 0`) that may be primal
   infeasible, keeps dual feasibility, and pivots to remove negative basic values until the basis is
   also primal feasible.
 
-The verified initial basis is primal feasible (`x_B ≥ 0`) but not dual feasible (`c̄_{r_t} = −p_t < 0`).
+The verified initial basis is primal feasible (`x_B ≥ 0`) but not dual feasible (`z_j − c_j = p_t > 0` for `r_t`).
 It is therefore a ready starting point for the primal simplex, while the dual simplex would need a
-different starting basis whose reduced costs are all nonnegative; no such basis is evident from the
+different starting basis with all `z_j − c_j ≤ 0`; no such basis is evident from the
 structure of the model. We therefore use the **primal simplex for the manual 6-hour demonstration**.
 
 For the 24-hour model we use HiGHS's **dual revised simplex** (`linprog(method="highs-ds")`). A
@@ -162,9 +165,9 @@ an independent cross-check. The numerical solve is not a substitute for the manu
 
 ### 6.5 Pivot rule and termination
 Bland's rule is used for both choices: the entering variable is the **smallest-index** nonbasic column
-with negative reduced cost; among rows tied for the minimum ratio, the leaving variable is the basic
+with `z_j − c_j > 0`; among rows tied for the minimum ratio, the leaving variable is the basic
 variable with the **smallest index**. Bland's rule guarantees termination even under degeneracy.
-(Dantzig's most-negative rule with a tie-break is *not* guaranteed to avoid cycling and is not used.)
+(Dantzig's rule, largest `z_j − c_j`, with a tie-break is *not* guaranteed to avoid cycling and is not used.)
 Index order = column order `g, r, c, d, s, σ^r, σ^s, σ^c, σ^d`. Arithmetic is exact (`fractions.Fraction`).
 
 ## 7. Dual LP of *this* model

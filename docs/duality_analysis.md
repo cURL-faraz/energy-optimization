@@ -155,7 +155,7 @@ Raising the RHS of dynamics row t by 1 means 1 kWh appears in the battery at the
 
 ## 7. Complementary slackness
 
-For every ≤ row: slack × dual = 0. For every variable: x_j × c̄_j = 0.
+For every ≤ row: slack × dual = 0. For every variable: x_j × (z_j − c_j) = 0.
 
 **6 h, all capacity rows:**
 
@@ -195,8 +195,8 @@ For every ≤ row: slack × dual = 0. For every variable: x_j × c̄_j = 0.
 | charge_cap | 24 | 5 | 4 | 0.0e+00 |
 | discharge_cap | 24 | 2 | 2 | 0.0e+00 |
 
-* 24 h: min c̄_j = -4.50e-10 (dual feasibility, ≥ 0 up to rounding), max |x_j c̄_j| = 2.3e-09; validation residuals: cs_ub = 0.0e+00, cs_bounds = 0.0e+00.
-* 6 h: min c̄_j = -2.63e-10 (dual feasibility, ≥ 0 up to rounding), max |x_j c̄_j| = 2.3e-09; validation residuals: cs_ub = 0.0e+00, cs_bounds = 0.0e+00.
+* 24 h: max (z_j − c_j) = 4.50e-10 (dual feasibility, ≤ 0 up to rounding), max |x_j (z_j − c_j)| = 2.3e-09; validation residuals: cs_ub = 0.0e+00, cs_bounds = 0.0e+00.
+* 6 h: max (z_j − c_j) = 2.63e-10 (dual feasibility, ≤ 0 up to rounding), max |x_j (z_j − c_j)| = 2.3e-09; validation residuals: cs_ub = 0.0e+00, cs_bounds = 0.0e+00.
 
 Binding rows can have a zero dual (degenerate binding, e.g. a limit that is just reached but not worth relaxing); a nonzero dual always comes with a binding row.
 

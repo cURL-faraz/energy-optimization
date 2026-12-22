@@ -5,6 +5,8 @@
 
 Every number in this document is read from `results/simplex_iterations.json` and `results/simplex_initial_exact.json`, which `src/simplex.py` produces with exact rational arithmetic (`fractions.Fraction`). Fractions are exact; values in parentheses are the same numbers rounded to 4 decimals. The mathematics is defined in `docs/mathematical_model.md` (§5–§6).
 
+**Sign convention.** The z-row shows z_j − c_j, as on the slides: a positive value can lower the cost. `src/simplex.py` and the result files store the opposite sign, c_j − z_j; it is changed here when the document is written.
+
 ## 1. The six-hour instance and its relation to the 24-hour model
 
 The demonstration solves the **same LP** as `src/model.py` builds, with T = 6: the contiguous window 12:00–18:00, i.e. periods 13–18 of the 24-hour data renumbered t = 1..6. All parameters are unchanged (B = 20, C_max = 5, D_max = 5, η_c = 0.95, η_d = 0.95, S_0 = 10 kWh).
@@ -56,16 +58,16 @@ A basis needs exactly m = 37 linearly independent columns. It is built in two st
 
 ### Stage 1 — 36 natural basic variables
 
-Each of these variables is pivoted (Gauss–Jordan) into its own row. A pivot with no operations listed means the column was already a unit column.
+Each of these variables is pivoted (Gauss–Jordan) into its own row. A pivot with no operations listed means the column was already a unit column. The z-row starts as −c_j.
 
 | row | basic variable | row operations |
 |---|---|---|
-| balance[1] | g_1 | z-row <- z-row - (49/250) R1 |
-| balance[2] | g_2 | z-row <- z-row - (24/125) R2 |
-| balance[3] | g_3 | z-row <- z-row - (1/5) R3 |
-| balance[4] | g_4 | z-row <- z-row - (113/500) R4 |
-| balance[5] | g_5 | z-row <- z-row - (139/500) R5 |
-| balance[6] | g_6 | z-row <- z-row - (67/200) R6 |
+| balance[1] | g_1 | z-row <- z-row - (-49/250) R1 |
+| balance[2] | g_2 | z-row <- z-row - (-24/125) R2 |
+| balance[3] | g_3 | z-row <- z-row - (-1/5) R3 |
+| balance[4] | g_4 | z-row <- z-row - (-113/500) R4 |
+| balance[5] | g_5 | z-row <- z-row - (-139/500) R5 |
+| balance[6] | g_6 | z-row <- z-row - (-67/200) R6 |
 | dynamics[1] | s_1 | R8 <- R8 - (-1) R7; R20 <- R20 - (1) R7 |
 | dynamics[2] | s_2 | R9 <- R9 - (-1) R8; R21 <- R21 - (1) R8 |
 | dynamics[3] | s_3 | R10 <- R10 - (-1) R9; R22 <- R22 - (1) R9 |
@@ -135,7 +137,7 @@ R23 <- R23 - (19/20) R13
 R24 <- R24 - (19/20) R13
 R25 <- R25 - (19/20) R13
 R26 <- R26 - (1) R13
-z-row <- z-row - (49/250) R13
+z-row <- z-row - (-49/250) R13
 ```
 
 ### Verification of the basis (independent of the tableau)
@@ -168,54 +170,54 @@ The battery stays at S_0 = 10 kWh, nothing is charged or discharged and all dema
 
 ## 4. Reduced costs of the initial basis
 
-Solving Bᵀy = c_B gives the simplex multipliers λ_t = p_t (balance rows), μ_t = μ = −p_1/η_c = -98/475 (-0.2063) for every dynamics row, ν = −μ = 98/475 (0.2063) and 0 on all capacity rows (their slacks are basic). The reduced costs c̄_j = c_j − yᵀA_j of the nonbasic columns follow in closed form (`docs/mathematical_model.md` §6.3, here with k = 1):
+Solving Bᵀy = c_B gives the simplex multipliers λ_t = p_t (balance rows), μ_t = μ = −p_1/η_c = -98/475 (-0.2063) for every dynamics row, ν = −μ = 98/475 (0.2063) and 0 on all capacity rows (their slacks are basic). The reduced costs z_j − c_j = yᵀA_j − c_j of the nonbasic columns follow in closed form (`docs/mathematical_model.md` §6.3, here with k = 1):
 
-c̄(r_t) = −p_t,  c̄(c_t) = p_t − p_1,  c̄(d_t) = p_1/(η_c η_d) − p_t.
+r_t: p_t,  c_t: p_1 − p_t,  d_t: p_t − p_1/(η_c η_d).
 
-| nonbasic | tableau z-row value | closed form | closed-form value | equal | sign |
+| nonbasic | z_j − c_j (tableau z-row) | closed form | closed-form value | equal | sign |
 |---|---|---|---|---|---|
-| r_1 | -49/250 (-0.1960) | −p_1 | -49/250 (-0.1960) | ✓ | < 0 |
-| r_2 | -24/125 (-0.1920) | −p_2 | -24/125 (-0.1920) | ✓ | < 0 |
-| r_3 | -1/5 (-0.2000) | −p_3 | -1/5 (-0.2000) | ✓ | < 0 |
-| r_4 | -113/500 (-0.2260) | −p_4 | -113/500 (-0.2260) | ✓ | < 0 |
-| r_5 | -139/500 (-0.2780) | −p_5 | -139/500 (-0.2780) | ✓ | < 0 |
-| r_6 | -67/200 (-0.3350) | −p_6 | -67/200 (-0.3350) | ✓ | < 0 |
-| c_2 | -1/250 (-0.0040) | p_2 − p_1 | -1/250 (-0.0040) | ✓ | < 0 |
-| c_3 | 1/250 (0.0040) | p_3 − p_1 | 1/250 (0.0040) | ✓ | > 0 |
-| c_4 | 3/100 (0.0300) | p_4 − p_1 | 3/100 (0.0300) | ✓ | > 0 |
-| c_5 | 41/500 (0.0820) | p_5 − p_1 | 41/500 (0.0820) | ✓ | > 0 |
-| c_6 | 139/1000 (0.1390) | p_6 − p_1 | 139/1000 (0.1390) | ✓ | > 0 |
-| d_1 | 1911/90250 (0.0212) | p_1/(η_cη_d) − p_1 | 1911/90250 (0.0212) | ✓ | > 0 |
-| d_2 | 1136/45125 (0.0252) | p_1/(η_cη_d) − p_2 | 1136/45125 (0.0252) | ✓ | > 0 |
-| d_3 | 31/1805 (0.0172) | p_1/(η_cη_d) − p_3 | 31/1805 (0.0172) | ✓ | > 0 |
-| d_4 | -1593/180500 (-0.0088) | p_1/(η_cη_d) − p_4 | -1593/180500 (-0.0088) | ✓ | < 0 |
-| d_5 | -10979/180500 (-0.0608) | p_1/(η_cη_d) − p_5 | -10979/180500 (-0.0608) | ✓ | < 0 |
-| d_6 | -8507/72200 (-0.1178) | p_1/(η_cη_d) − p_6 | -8507/72200 (-0.1178) | ✓ | < 0 |
+| r_1 | 49/250 (0.1960) | p_1 | 49/250 (0.1960) | ✓ | > 0 |
+| r_2 | 24/125 (0.1920) | p_2 | 24/125 (0.1920) | ✓ | > 0 |
+| r_3 | 1/5 (0.2000) | p_3 | 1/5 (0.2000) | ✓ | > 0 |
+| r_4 | 113/500 (0.2260) | p_4 | 113/500 (0.2260) | ✓ | > 0 |
+| r_5 | 139/500 (0.2780) | p_5 | 139/500 (0.2780) | ✓ | > 0 |
+| r_6 | 67/200 (0.3350) | p_6 | 67/200 (0.3350) | ✓ | > 0 |
+| c_2 | 1/250 (0.0040) | p_1 − p_2 | 1/250 (0.0040) | ✓ | > 0 |
+| c_3 | -1/250 (-0.0040) | p_1 − p_3 | -1/250 (-0.0040) | ✓ | < 0 |
+| c_4 | -3/100 (-0.0300) | p_1 − p_4 | -3/100 (-0.0300) | ✓ | < 0 |
+| c_5 | -41/500 (-0.0820) | p_1 − p_5 | -41/500 (-0.0820) | ✓ | < 0 |
+| c_6 | -139/1000 (-0.1390) | p_1 − p_6 | -139/1000 (-0.1390) | ✓ | < 0 |
+| d_1 | -1911/90250 (-0.0212) | p_1 − p_1/(η_cη_d) | -1911/90250 (-0.0212) | ✓ | < 0 |
+| d_2 | -1136/45125 (-0.0252) | p_2 − p_1/(η_cη_d) | -1136/45125 (-0.0252) | ✓ | < 0 |
+| d_3 | -31/1805 (-0.0172) | p_3 − p_1/(η_cη_d) | -31/1805 (-0.0172) | ✓ | < 0 |
+| d_4 | 1593/180500 (0.0088) | p_4 − p_1/(η_cη_d) | 1593/180500 (0.0088) | ✓ | > 0 |
+| d_5 | 10979/180500 (0.0608) | p_5 − p_1/(η_cη_d) | 10979/180500 (0.0608) | ✓ | > 0 |
+| d_6 | 8507/72200 (0.1178) | p_6 − p_1/(η_cη_d) | 8507/72200 (0.1178) | ✓ | > 0 |
 
 The code computes the reduced costs three ways (tableau z-row, Bᵀy = c_B, closed form) and asserts that they agree exactly: **True**.
 
-**Why are d_1, d_2, d_3 positive?** In this basis the battery must end at S_0, and the only basic battery variable that can compensate is c_1. Discharging 1 kWh in hour t saves p_t of grid energy, but the battery then needs 1/(η_cη_d) kWh of extra charging in hour 1, bought at p_1: cost p_1/(η_cη_d) = 392/1805 (0.2172) EUR. For hours where p_t < 0.2172 discharging loses money (p = 0.1960, 0.1920, 0.2000 for d_1, d_2, d_3); for d_4, d_5, d_6 it gains. So the discharge reduced costs are *not* simply −p_t.
+**Why are d_1, d_2, d_3 negative?** In this basis the battery must end at S_0, and the only basic battery variable that can compensate is c_1. Discharging 1 kWh in hour t saves p_t of grid energy, but the battery then needs 1/(η_cη_d) kWh of extra charging in hour 1, bought at p_1: cost p_1/(η_cη_d) = 392/1805 (0.2172) EUR. For hours where p_t < 0.2172 discharging loses money (p = 0.1960, 0.1920, 0.2000 for d_1, d_2, d_3); for d_4, d_5, d_6 it gains. So z_j − c_j of d_t is *not* simply p_t.
 
-**Primal or dual simplex?** The basis is primal feasible (True) but not dual feasible (dual feasible: False; 10 reduced costs are negative: r_1, r_2, r_3, r_4, r_5, r_6, c_2, d_4, d_5, d_6). Primal simplex starts from a primal-feasible basis and keeps it feasible while z decreases; dual simplex would need a dual-feasible start (all c̄ ≥ 0). The verified basis is therefore a valid start for the **primal simplex**, which is used here. (The 24-hour model is solved by HiGHS dual revised simplex, which builds its own starting basis internally; that is a separate computation.)
+**Primal or dual simplex?** The basis is primal feasible (True) but not dual feasible (dual feasible: False; 10 columns have z_j − c_j > 0: r_1, r_2, r_3, r_4, r_5, r_6, c_2, d_4, d_5, d_6). Primal simplex starts from a primal-feasible basis and keeps it feasible while z decreases; dual simplex would need a dual-feasible start (all z_j − c_j ≤ 0). The verified basis is therefore a valid start for the **primal simplex**, which is used here. (The 24-hour model is solved by HiGHS dual revised simplex, which builds its own starting basis internally; that is a separate computation.)
 
 ## 5. Pivot rule: Bland's rule
 
-* **Entering:** among nonbasic columns with c̄_j < 0, the one with the **smallest index** (index order of §2).
+* **Entering:** among nonbasic columns with z_j − c_j > 0, the one with the **smallest index** (index order of §2).
 * **Leaving:** minimum-ratio test θ = min{ b̄_i / ā_ij : ā_ij > 0 }; among rows attaining the minimum, the row whose basic variable has the **smallest index**.
-* Bland's rule guarantees termination even under degeneracy. Dantzig's most-negative rule with tie-breaking is not guaranteed to avoid cycling and is not used. Arithmetic is exact.
+* Bland's rule guarantees termination even under degeneracy. Dantzig's rule (largest z_j − c_j) with tie-breaking is not guaranteed to avoid cycling and is not used. Arithmetic is exact.
 
 Result: **18 iterations**, 0 of them degenerate, status `optimal`.
 
 ## 6. The iterations
 
-Notation: c̄ = reduced cost, ā = entry of the entering column, b̄ = RHS. "Value changes" lists basic values (4 decimals) before → after the pivot.
+Notation: z_j − c_j = reduced cost, ā = entry of the entering column, b̄ = RHS. "Value changes" lists basic values (4 decimals) before → after the pivot.
 
 ### Iteration 1: r_1 enters, g_1 leaves
 
-* **Entering r_1** (index 7, c̄ = -49/250 (-0.1960)): smallest index among the negative reduced costs r_1 (#7): -0.1960, r_2 (#8): -0.1920, r_3 (#9): -0.2000, r_4 (#10): -0.2260, r_5 (#11): -0.2780, r_6 (#12): -0.3350, c_2 (#14): -0.0040, d_4 (#22): -0.0088, d_5 (#23): -0.0608, d_6 (#24): -0.1178.
+* **Entering r_1** (index 7, z_j − c_j = 49/250 (0.1960)): smallest index among the columns with z_j − c_j > 0: r_1 (#7): 0.1960, r_2 (#8): 0.1920, r_3 (#9): 0.2000, r_4 (#10): 0.2260, r_5 (#11): 0.2780, r_6 (#12): 0.3350, c_2 (#14): 0.0040, d_4 (#22): 0.0088, d_5 (#23): 0.0608, d_6 (#24): 0.1178.
 * **Leaving g_1** (row balance[1]): θ = 32/5 (6.4000) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 6894/625 (11.0304) → 1222/125 (9.7760) EUR (Δz = c̄·θ = -784/625 (-1.2544)).
+* **z:** 6894/625 (11.0304) → 1222/125 (9.7760) EUR (Δz = −(z_j − c_j)·θ = -784/625 (-1.2544)).
 * **Meaning:** Use solar energy in hour 1 until the grid purchase in hour 1 falls to 0. [hour 1 = 12:00-13:00] Net effect on the flows: buy less in hour 1, use more solar in hour 1.
 * **Value changes:** g_1: 6.4000 → 0.0000; r_1: 0.0000 → 6.4000; σsolar[1]: 7.5500 → 1.1500
 
@@ -227,15 +229,15 @@ Notation: c̄ = reduced cost, ā = entry of the entering column, b̄ = RHS. "Val
 Row operations:
 ```
 R14 <- R14 - (1) R1
-z-row <- z-row - (-49/250) R1
+z-row <- z-row - (49/250) R1
 ```
 
 ### Iteration 2: r_2 enters, g_2 leaves
 
-* **Entering r_2** (index 8, c̄ = -24/125 (-0.1920)): smallest index among the negative reduced costs r_2 (#8): -0.1920, r_3 (#9): -0.2000, r_4 (#10): -0.2260, r_5 (#11): -0.2780, r_6 (#12): -0.3350, d_2 (#20): -0.1920, d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering r_2** (index 8, z_j − c_j = 24/125 (0.1920)): smallest index among the columns with z_j − c_j > 0: r_2 (#8): 0.1920, r_3 (#9): 0.2000, r_4 (#10): 0.2260, r_5 (#11): 0.2780, r_6 (#12): 0.3350, d_2 (#20): 0.1920, d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving g_2** (row balance[2]): θ = 34/5 (6.8000) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 1222/125 (9.7760) → 5294/625 (8.4704) EUR (Δz = c̄·θ = -816/625 (-1.3056)).
+* **z:** 1222/125 (9.7760) → 5294/625 (8.4704) EUR (Δz = −(z_j − c_j)·θ = -816/625 (-1.3056)).
 * **Meaning:** Use solar energy in hour 2 until the grid purchase in hour 2 falls to 0. [hour 2 = 13:00-14:00] Net effect on the flows: buy less in hour 2, use more solar in hour 2.
 * **Value changes:** g_2: 6.8000 → 0.0000; r_2: 0.0000 → 6.8000; σsolar[2]: 7.5500 → 0.7500
 
@@ -247,15 +249,15 @@ z-row <- z-row - (-49/250) R1
 Row operations:
 ```
 R15 <- R15 - (1) R2
-z-row <- z-row - (-24/125) R2
+z-row <- z-row - (24/125) R2
 ```
 
 ### Iteration 3: r_3 enters, σsolar[3] leaves
 
-* **Entering r_3** (index 9, c̄ = -1/5 (-0.2000)): smallest index among the negative reduced costs r_3 (#9): -0.2000, r_4 (#10): -0.2260, r_5 (#11): -0.2780, r_6 (#12): -0.3350, d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering r_3** (index 9, z_j − c_j = 1/5 (0.2000)): smallest index among the columns with z_j − c_j > 0: r_3 (#9): 0.2000, r_4 (#10): 0.2260, r_5 (#11): 0.2780, r_6 (#12): 0.3350, d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[3]** (row solar_cap[3]): θ = 717/100 (7.1700) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 5294/625 (8.4704) → 17591/2500 (7.0364) EUR (Δz = c̄·θ = -717/500 (-1.4340)).
+* **z:** 5294/625 (8.4704) → 17591/2500 (7.0364) EUR (Δz = −(z_j − c_j)·θ = -717/500 (-1.4340)).
 * **Meaning:** Use solar energy in hour 3 until all available solar in hour 3 is used (r_3 = A_3). [hour 3 = 14:00-15:00] Net effect on the flows: buy less in hour 3, use more solar in hour 3.
 * **Value changes:** g_3: 7.4000 → 0.2300; r_3: 0.0000 → 7.1700; σsolar[3]: 7.1700 → 0.0000
 
@@ -267,15 +269,15 @@ z-row <- z-row - (-24/125) R2
 Row operations:
 ```
 R3 <- R3 - (1) R16
-z-row <- z-row - (-1/5) R16
+z-row <- z-row - (1/5) R16
 ```
 
 ### Iteration 4: r_4 enters, σsolar[4] leaves
 
-* **Entering r_4** (index 10, c̄ = -113/500 (-0.2260)): smallest index among the negative reduced costs r_4 (#10): -0.2260, r_5 (#11): -0.2780, r_6 (#12): -0.3350, d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering r_4** (index 10, z_j − c_j = 113/500 (0.2260)): smallest index among the columns with z_j − c_j > 0: r_4 (#10): 0.2260, r_5 (#11): 0.2780, r_6 (#12): 0.3350, d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[4]** (row solar_cap[4]): θ = 161/25 (6.4400) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 17591/2500 (7.0364) → 34881/6250 (5.5810) EUR (Δz = c̄·θ = -18193/12500 (-1.4554)).
+* **z:** 17591/2500 (7.0364) → 34881/6250 (5.5810) EUR (Δz = −(z_j − c_j)·θ = -18193/12500 (-1.4554)).
 * **Meaning:** Use solar energy in hour 4 until all available solar in hour 4 is used (r_4 = A_4). [hour 4 = 15:00-16:00] Net effect on the flows: buy less in hour 4, use more solar in hour 4.
 * **Value changes:** g_4: 7.8000 → 1.3600; r_4: 0.0000 → 6.4400; σsolar[4]: 6.4400 → 0.0000
 
@@ -287,15 +289,15 @@ z-row <- z-row - (-1/5) R16
 Row operations:
 ```
 R4 <- R4 - (1) R17
-z-row <- z-row - (-113/500) R17
+z-row <- z-row - (113/500) R17
 ```
 
 ### Iteration 5: r_5 enters, σsolar[5] leaves
 
-* **Entering r_5** (index 11, c̄ = -139/500 (-0.2780)): smallest index among the negative reduced costs r_5 (#11): -0.2780, r_6 (#12): -0.3350, d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering r_5** (index 11, z_j − c_j = 139/500 (0.2780)): smallest index among the columns with z_j − c_j > 0: r_5 (#11): 0.2780, r_6 (#12): 0.3350, d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[5]** (row solar_cap[5]): θ = 537/100 (5.3700) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 34881/6250 (5.5810) → 40881/10000 (4.0881) EUR (Δz = c̄·θ = -74643/50000 (-1.4929)).
+* **z:** 34881/6250 (5.5810) → 40881/10000 (4.0881) EUR (Δz = −(z_j − c_j)·θ = -74643/50000 (-1.4929)).
 * **Meaning:** Use solar energy in hour 5 until all available solar in hour 5 is used (r_5 = A_5). [hour 5 = 16:00-17:00] Net effect on the flows: buy less in hour 5, use more solar in hour 5.
 * **Value changes:** g_5: 8.2000 → 2.8300; r_5: 0.0000 → 5.3700; σsolar[5]: 5.3700 → 0.0000
 
@@ -307,15 +309,15 @@ z-row <- z-row - (-113/500) R17
 Row operations:
 ```
 R5 <- R5 - (1) R18
-z-row <- z-row - (-139/500) R18
+z-row <- z-row - (139/500) R18
 ```
 
 ### Iteration 6: r_6 enters, σsolar[6] leaves
 
-* **Entering r_6** (index 12, c̄ = -67/200 (-0.3350)): smallest index among the negative reduced costs r_6 (#12): -0.3350, d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering r_6** (index 12, z_j − c_j = 67/200 (0.3350)): smallest index among the columns with z_j − c_j > 0: r_6 (#12): 0.3350, d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[6]** (row solar_cap[6]): θ = 101/25 (4.0400) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 40881/10000 (4.0881) → 27347/10000 (2.7347) EUR (Δz = c̄·θ = -6767/5000 (-1.3534)).
+* **z:** 40881/10000 (4.0881) → 27347/10000 (2.7347) EUR (Δz = −(z_j − c_j)·θ = -6767/5000 (-1.3534)).
 * **Meaning:** Use solar energy in hour 6 until all available solar in hour 6 is used (r_6 = A_6). [hour 6 = 17:00-18:00] Net effect on the flows: buy less in hour 6, use more solar in hour 6.
 * **Value changes:** g_6: 8.8000 → 4.7600; r_6: 0.0000 → 4.0400; σsolar[6]: 4.0400 → 0.0000
 
@@ -327,15 +329,15 @@ z-row <- z-row - (-139/500) R18
 Row operations:
 ```
 R6 <- R6 - (1) R19
-z-row <- z-row - (-67/200) R19
+z-row <- z-row - (67/200) R19
 ```
 
 ### Iteration 7: d_3 enters, g_3 leaves
 
-* **Entering d_3** (index 21, c̄ = -1/5 (-0.2000)): smallest index among the negative reduced costs d_3 (#21): -0.2000, d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering d_3** (index 21, z_j − c_j = 1/5 (0.2000)): smallest index among the columns with z_j − c_j > 0: d_3 (#21): 0.2000, d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving g_3** (row balance[3]): θ = 23/100 (0.2300) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 27347/10000 (2.7347) → 26887/10000 (2.6887) EUR (Δz = c̄·θ = -23/500 (-0.0460)).
+* **z:** 27347/10000 (2.7347) → 26887/10000 (2.6887) EUR (Δz = −(z_j − c_j)·θ = -23/500 (-0.0460)).
 * **Meaning:** Discharge the battery in hour 3 until the grid purchase in hour 3 falls to 0. [hour 3 = 14:00-15:00] Net effect on the flows: buy less in hour 3, use more solar in hour 1, charge more in hour 1, discharge more in hour 3.
 * **Value changes:** g_3: 0.2300 → 0.0000; r_1: 6.4000 → 6.6548; c_1: 0.0000 → 0.2548; d_3: 0.0000 → 0.2300; s_1: 10.0000 → 10.2421; s_2: 10.0000 → 10.2421; σsolar[1]: 1.1500 → 0.8952; σsoc[1]: 10.0000 → 9.7579; σsoc[2]: 10.0000 → 9.7579; σcharge[1]: 5.0000 → 4.7452; σdischarge[3]: 5.0000 → 4.7700
 
@@ -359,15 +361,15 @@ R20 <- R20 - (20/19) R3
 R21 <- R21 - (20/19) R3
 R26 <- R26 - (400/361) R3
 R34 <- R34 - (1) R3
-z-row <- z-row - (-1/5) R3
+z-row <- z-row - (1/5) R3
 ```
 
 ### Iteration 8: d_4 enters, σsolar[1] leaves
 
-* **Entering d_4** (index 22, c̄ = -113/500 (-0.2260)): smallest index among the negative reduced costs d_4 (#22): -0.2260, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering d_4** (index 22, z_j − c_j = 113/500 (0.2260)): smallest index among the columns with z_j − c_j > 0: d_4 (#22): 0.2260, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[1]** (row solar_cap[1]): θ = 6463/8000 (0.8079) — unique minimum, no tie.
 * **Pivot element** ā = 400/361 (1.1080).
-* **z:** 26887/10000 (2.6887) → 10024481/4000000 (2.5061) EUR (Δz = c̄·θ = -730319/4000000 (-0.1826)).
+* **z:** 26887/10000 (2.6887) → 10024481/4000000 (2.5061) EUR (Δz = −(z_j − c_j)·θ = -730319/4000000 (-0.1826)).
 * **Meaning:** Discharge the battery in hour 4 until all available solar in hour 1 is used (r_1 = A_1). [hour 4 = 15:00-16:00] Net effect on the flows: buy less in hour 4, use more solar in hour 1, charge more in hour 1, discharge more in hour 4.
 * **Value changes:** g_4: 1.3600 → 0.5521; r_1: 6.6548 → 7.5500; c_1: 0.2548 → 1.1500; d_4: 0.0000 → 0.8079; s_1: 10.2421 → 11.0925; s_2: 10.2421 → 11.0925; s_3: 10.0000 → 10.8504; σsolar[1]: 0.8952 → 0.0000; σsoc[1]: 9.7579 → 8.9075; σsoc[2]: 9.7579 → 8.9075; σsoc[3]: 10.0000 → 9.1496; σcharge[1]: 4.7452 → 3.8500; σdischarge[4]: 5.0000 → 4.1921
 
@@ -395,15 +397,15 @@ R21 <- R21 - (20/19) R14
 R22 <- R22 - (20/19) R14
 R26 <- R26 - (400/361) R14
 R35 <- R35 - (1) R14
-z-row <- z-row - (-113/500) R14
+z-row <- z-row - (113/500) R14
 ```
 
 ### Iteration 9: g_1 enters, g_4 leaves
 
-* **Entering g_1** (index 1, c̄ = -1593/200000 (-0.0080)): smallest index among the negative reduced costs g_1 (#1): -0.0080, g_3 (#3): -0.0260, c_2 (#14): -0.2040, d_5 (#23): -0.0520, d_6 (#24): -0.1090.
+* **Entering g_1** (index 1, z_j − c_j = 1593/200000 (0.0080)): smallest index among the columns with z_j − c_j > 0: g_1 (#1): 0.0080, g_3 (#3): 0.0260, c_2 (#14): 0.2040, d_5 (#23): 0.0520, d_6 (#24): 0.1090.
 * **Leaving g_4** (row balance[4]): θ = 4417/7220 (0.6118) — unique minimum, no tie.
 * **Pivot element** ā = 361/400 (0.9025).
-* **z:** 10024481/4000000 (2.5061) → 45147517/18050000 (2.5012) EUR (Δz = c̄·θ = -7036281/1444000000 (-0.0049)).
+* **z:** 10024481/4000000 (2.5061) → 45147517/18050000 (2.5012) EUR (Δz = −(z_j − c_j)·θ = -7036281/1444000000 (-0.0049)).
 * **Meaning:** Buy grid energy in hour 1 until the grid purchase in hour 4 falls to 0. [hour 1 = 12:00-13:00] Net effect on the flows: buy more in hour 1, buy less in hour 4, charge more in hour 1, discharge more in hour 4.
 * **Value changes:** g_1: 0.0000 → 0.6118; g_4: 0.5521 → 0.0000; c_1: 1.1500 → 1.7618; d_4: 0.8079 → 1.3600; s_1: 11.0925 → 11.6737; s_2: 11.0925 → 11.6737; s_3: 10.8504 → 11.4316; σsoc[1]: 8.9075 → 8.3263; σsoc[2]: 8.9075 → 8.3263; σsoc[3]: 9.1496 → 8.5684; σcharge[1]: 3.8500 → 3.2382; σdischarge[4]: 4.1921 → 3.6400
 
@@ -429,15 +431,15 @@ R21 <- R21 - (19/20) R4
 R22 <- R22 - (19/20) R4
 R26 <- R26 - (1) R4
 R35 <- R35 - (361/400) R4
-z-row <- z-row - (-1593/200000) R4
+z-row <- z-row - (1593/200000) R4
 ```
 
 ### Iteration 10: g_3 enters, d_3 leaves
 
-* **Entering g_3** (index 3, c̄ = -31/1805 (-0.0172)): smallest index among the negative reduced costs g_3 (#3): -0.0172, c_2 (#14): -0.1960, d_5 (#23): -0.0608, d_6 (#24): -0.1178.
+* **Entering g_3** (index 3, z_j − c_j = 31/1805 (0.0172)): smallest index among the columns with z_j − c_j > 0: g_3 (#3): 0.0172, c_2 (#14): 0.1960, d_5 (#23): 0.0608, d_6 (#24): 0.1178.
 * **Leaving d_3** (row balance[3]): θ = 23/100 (0.2300) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 45147517/18050000 (2.5012) → 45076217/18050000 (2.4973) EUR (Δz = c̄·θ = -713/180500 (-0.0040)).
+* **z:** 45147517/18050000 (2.5012) → 45076217/18050000 (2.4973) EUR (Δz = −(z_j − c_j)·θ = -713/180500 (-0.0040)).
 * **Meaning:** Buy grid energy in hour 3 until discharging in hour 3 falls to 0. [hour 3 = 14:00-15:00] Net effect on the flows: buy less in hour 1, buy more in hour 3, charge less in hour 1, discharge less in hour 3.
 * **Value changes:** g_1: 0.6118 → 0.3569; g_3: 0.0000 → 0.2300; c_1: 1.7618 → 1.5069; d_3: 0.2300 → 0.0000; s_1: 11.6737 → 11.4316; s_2: 11.6737 → 11.4316; σsoc[1]: 8.3263 → 8.5684; σsoc[2]: 8.3263 → 8.5684; σcharge[1]: 3.2382 → 3.4931; σdischarge[3]: 4.7700 → 5.0000
 
@@ -459,15 +461,15 @@ R20 <- R20 - (-20/19) R3
 R21 <- R21 - (-20/19) R3
 R26 <- R26 - (-400/361) R3
 R34 <- R34 - (-1) R3
-z-row <- z-row - (-31/1805) R3
+z-row <- z-row - (31/1805) R3
 ```
 
 ### Iteration 11: c_2 enters, g_1 leaves
 
-* **Entering c_2** (index 14, c̄ = -49/250 (-0.1960)): smallest index among the negative reduced costs c_2 (#14): -0.1960, d_5 (#23): -0.0608, d_6 (#24): -0.1178.
+* **Entering c_2** (index 14, z_j − c_j = 49/250 (0.1960)): smallest index among the columns with z_j − c_j > 0: c_2 (#14): 0.1960, d_5 (#23): 0.0608, d_6 (#24): 0.1178.
 * **Leaving g_1** (row balance[4]): θ = 2577/7220 (0.3569) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 45076217/18050000 (2.4973) → 121367/50000 (2.4273) EUR (Δz = c̄·θ = -126273/1805000 (-0.0700)).
+* **z:** 45076217/18050000 (2.4973) → 121367/50000 (2.4273) EUR (Δz = −(z_j − c_j)·θ = -126273/1805000 (-0.0700)).
 * **Meaning:** Charge the battery in hour 2 until the grid purchase in hour 1 falls to 0. [hour 2 = 13:00-14:00] Net effect on the flows: buy less in hour 1, use more solar in hour 2, charge less in hour 1, charge more in hour 2.
 * **Value changes:** g_1: 0.3569 → 0.0000; r_2: 6.8000 → 7.1569; c_1: 1.5069 → 1.1500; c_2: 0.0000 → 0.3569; s_1: 11.4316 → 11.0925; σsolar[2]: 0.7500 → 0.3931; σsoc[1]: 8.5684 → 8.9075; σcharge[1]: 3.4931 → 3.8500; σcharge[2]: 5.0000 → 4.6431
 
@@ -488,15 +490,15 @@ R15 <- R15 - (1) R4
 R20 <- R20 - (-19/20) R4
 R26 <- R26 - (-1) R4
 R27 <- R27 - (1) R4
-z-row <- z-row - (-49/250) R4
+z-row <- z-row - (49/250) R4
 ```
 
 ### Iteration 12: d_3 enters, g_3 leaves
 
-* **Entering d_3** (index 21, c̄ = -1/5 (-0.2000)): smallest index among the negative reduced costs d_3 (#21): -0.2000, d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering d_3** (index 21, z_j − c_j = 1/5 (0.2000)): smallest index among the columns with z_j − c_j > 0: d_3 (#21): 0.2000, d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving g_3** (row balance[3]): θ = 23/100 (0.2300) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 121367/50000 (2.4273) → 119067/50000 (2.3813) EUR (Δz = c̄·θ = -23/500 (-0.0460)).
+* **z:** 121367/50000 (2.4273) → 119067/50000 (2.3813) EUR (Δz = −(z_j − c_j)·θ = -23/500 (-0.0460)).
 * **Meaning:** Discharge the battery in hour 3 until the grid purchase in hour 3 falls to 0. [hour 3 = 14:00-15:00] Net effect on the flows: buy less in hour 3, use more solar in hour 2, charge more in hour 2, discharge more in hour 3.
 * **Value changes:** g_3: 0.2300 → 0.0000; r_2: 7.1569 → 7.4118; c_2: 0.3569 → 0.6118; d_3: 0.0000 → 0.2300; s_2: 11.4316 → 11.6737; σsolar[2]: 0.3931 → 0.1382; σsoc[2]: 8.5684 → 8.3263; σcharge[2]: 4.6431 → 4.3882; σdischarge[3]: 5.0000 → 4.7700
 
@@ -517,15 +519,15 @@ R15 <- R15 - (400/361) R3
 R21 <- R21 - (20/19) R3
 R27 <- R27 - (400/361) R3
 R34 <- R34 - (1) R3
-z-row <- z-row - (-1/5) R3
+z-row <- z-row - (1/5) R3
 ```
 
 ### Iteration 13: d_5 enters, σsolar[2] leaves
 
-* **Entering d_5** (index 23, c̄ = -139/500 (-0.2780)): smallest index among the negative reduced costs d_5 (#23): -0.2780, d_6 (#24): -0.3350.
+* **Entering d_5** (index 23, z_j − c_j = 139/500 (0.2780)): smallest index among the columns with z_j − c_j > 0: d_5 (#23): 0.2780, d_6 (#24): 0.3350.
 * **Leaving σsolar[2]** (row solar_cap[2]): θ = 499/4000 (0.1247) — unique minimum, no tie.
 * **Pivot element** ā = 400/361 (1.1080).
-* **z:** 119067/50000 (2.3813) → 4693319/2000000 (2.3467) EUR (Δz = c̄·θ = -69361/2000000 (-0.0347)).
+* **z:** 119067/50000 (2.3813) → 4693319/2000000 (2.3467) EUR (Δz = −(z_j − c_j)·θ = -69361/2000000 (-0.0347)).
 * **Meaning:** Discharge the battery in hour 5 until all available solar in hour 2 is used (r_2 = A_2). [hour 5 = 16:00-17:00] Net effect on the flows: buy less in hour 5, use more solar in hour 2, charge more in hour 2, discharge more in hour 5.
 * **Value changes:** g_5: 2.8300 → 2.7052; r_2: 7.4118 → 7.5500; c_2: 0.6118 → 0.7500; d_5: 0.0000 → 0.1247; s_2: 11.6737 → 11.8050; s_3: 11.4316 → 11.5629; s_4: 10.0000 → 10.1313; σsolar[2]: 0.1382 → 0.0000; σsoc[2]: 8.3263 → 8.1950; σsoc[3]: 8.5684 → 8.4371; σsoc[4]: 10.0000 → 9.8687; σcharge[2]: 4.3882 → 4.2500; σdischarge[5]: 5.0000 → 4.8753
 
@@ -553,15 +555,15 @@ R22 <- R22 - (20/19) R15
 R23 <- R23 - (20/19) R15
 R27 <- R27 - (400/361) R15
 R36 <- R36 - (1) R15
-z-row <- z-row - (-139/500) R15
+z-row <- z-row - (139/500) R15
 ```
 
 ### Iteration 14: g_1 enters, g_5 leaves
 
-* **Entering g_1** (index 1, c̄ = -10979/200000 (-0.0549)): smallest index among the negative reduced costs g_1 (#1): -0.0549, g_2 (#2): -0.0589, g_3 (#3): -0.0780, g_4 (#4): -0.0520, d_6 (#24): -0.0570.
+* **Entering g_1** (index 1, z_j − c_j = 10979/200000 (0.0549)): smallest index among the columns with z_j − c_j > 0: g_1 (#1): 0.0549, g_2 (#2): 0.0589, g_3 (#3): 0.0780, g_4 (#4): 0.0520, d_6 (#24): 0.0570.
 * **Leaving g_5** (row balance[5]): θ = 10821/3610 (2.9975) — unique minimum, no tie.
 * **Pivot element** ā = 361/400 (0.9025).
-* **z:** 4693319/2000000 (2.3467) → 3938711/1805000 (2.1821) EUR (Δz = c̄·θ = -118803759/722000000 (-0.1645)).
+* **z:** 4693319/2000000 (2.3467) → 3938711/1805000 (2.1821) EUR (Δz = −(z_j − c_j)·θ = -118803759/722000000 (-0.1645)).
 * **Meaning:** Buy grid energy in hour 1 until the grid purchase in hour 5 falls to 0. [hour 1 = 12:00-13:00] Net effect on the flows: buy more in hour 1, buy less in hour 5, charge more in hour 1, discharge more in hour 5.
 * **Value changes:** g_1: 0.0000 → 2.9975; g_5: 2.7052 → 0.0000; c_1: 1.1500 → 4.1475; d_5: 0.1247 → 2.8300; s_1: 11.0925 → 13.9401; s_2: 11.8050 → 14.6526; s_3: 11.5629 → 14.4105; s_4: 10.1313 → 12.9789; σsoc[1]: 8.9075 → 6.0599; σsoc[2]: 8.1950 → 5.3474; σsoc[3]: 8.4371 → 5.5895; σsoc[4]: 9.8687 → 7.0211; σcharge[1]: 3.8500 → 0.8525; σdischarge[5]: 4.8753 → 2.1700
 
@@ -590,15 +592,15 @@ R22 <- R22 - (19/20) R5
 R23 <- R23 - (19/20) R5
 R26 <- R26 - (1) R5
 R36 <- R36 - (361/400) R5
-z-row <- z-row - (-10979/200000) R5
+z-row <- z-row - (10979/200000) R5
 ```
 
 ### Iteration 15: g_2 enters, g_1 leaves
 
-* **Entering g_2** (index 2, c̄ = -1/250 (-0.0040)): smallest index among the negative reduced costs g_2 (#2): -0.0040, g_3 (#3): -0.0172, d_6 (#24): -0.1178.
+* **Entering g_2** (index 2, z_j − c_j = 1/250 (0.0040)): smallest index among the columns with z_j − c_j > 0: g_2 (#2): 0.0040, g_3 (#3): 0.0172, d_6 (#24): 0.1178.
 * **Leaving g_1** (row balance[5]): θ = 10821/3610 (2.9975) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 3938711/1805000 (2.1821) → 3917069/1805000 (2.1701) EUR (Δz = c̄·θ = -10821/902500 (-0.0120)).
+* **z:** 3938711/1805000 (2.1821) → 3917069/1805000 (2.1701) EUR (Δz = −(z_j − c_j)·θ = -10821/902500 (-0.0120)).
 * **Meaning:** Buy grid energy in hour 2 until the grid purchase in hour 1 falls to 0. [hour 2 = 13:00-14:00] Net effect on the flows: buy less in hour 1, buy more in hour 2, charge less in hour 1, charge more in hour 2.
 * **Value changes:** g_1: 2.9975 → 0.0000; g_2: 0.0000 → 2.9975; c_1: 4.1475 → 1.1500; c_2: 0.7500 → 3.7475; s_1: 13.9401 → 11.0925; σsoc[1]: 6.0599 → 8.9075; σcharge[1]: 0.8525 → 3.8500; σcharge[2]: 4.2500 → 1.2525
 
@@ -617,15 +619,15 @@ R13 <- R13 - (1) R5
 R20 <- R20 - (-19/20) R5
 R26 <- R26 - (-1) R5
 R27 <- R27 - (1) R5
-z-row <- z-row - (-1/250) R5
+z-row <- z-row - (1/250) R5
 ```
 
 ### Iteration 16: g_3 enters, d_3 leaves
 
-* **Entering g_3** (index 3, c̄ = -23/1805 (-0.0127)): smallest index among the negative reduced costs g_3 (#3): -0.0127, d_6 (#24): -0.1223.
+* **Entering g_3** (index 3, z_j − c_j = 23/1805 (0.0127)): smallest index among the columns with z_j − c_j > 0: g_3 (#3): 0.0127, d_6 (#24): 0.1223.
 * **Leaving d_3** (row balance[3]): θ = 23/100 (0.2300) — unique minimum, no tie.
 * **Pivot element** ā = 1.
-* **z:** 3917069/1805000 (2.1701) → 3911779/1805000 (2.1672) EUR (Δz = c̄·θ = -529/180500 (-0.0029)).
+* **z:** 3917069/1805000 (2.1701) → 3911779/1805000 (2.1672) EUR (Δz = −(z_j − c_j)·θ = -529/180500 (-0.0029)).
 * **Meaning:** Buy grid energy in hour 3 until discharging in hour 3 falls to 0. [hour 3 = 14:00-15:00] Net effect on the flows: buy less in hour 2, buy more in hour 3, charge less in hour 2, discharge less in hour 3.
 * **Value changes:** g_2: 2.9975 → 2.7427; g_3: 0.0000 → 0.2300; c_2: 3.7475 → 3.4927; d_3: 0.2300 → 0.0000; s_2: 14.6526 → 14.4105; σsoc[2]: 5.3474 → 5.5895; σcharge[2]: 1.2525 → 1.5073; σdischarge[3]: 4.7700 → 5.0000
 
@@ -644,15 +646,15 @@ R8 <- R8 - (20/19) R3
 R21 <- R21 - (-20/19) R3
 R27 <- R27 - (-400/361) R3
 R34 <- R34 - (-1) R3
-z-row <- z-row - (-23/1805) R3
+z-row <- z-row - (23/1805) R3
 ```
 
 ### Iteration 17: d_6 enters, σcharge[2] leaves
 
-* **Entering d_6** (index 24, c̄ = -8827/72200 (-0.1223)): smallest index among the negative reduced costs d_6 (#24): -0.1223.
+* **Entering d_6** (index 24, z_j − c_j = 8827/72200 (0.1223)): smallest index among the columns with z_j − c_j > 0: d_6 (#24): 0.1223.
 * **Leaving σcharge[2]** (row charge_cap[2]): θ = 10883/8000 (1.3604) — unique minimum, no tie.
 * **Pivot element** ā = 400/361 (1.1080).
-* **z:** 3911779/1805000 (2.1672) → 3201399/1600000 (2.0009) EUR (Δz = c̄·θ = -96064241/577600000 (-0.1663)).
+* **z:** 3911779/1805000 (2.1672) → 3201399/1600000 (2.0009) EUR (Δz = −(z_j − c_j)·θ = -96064241/577600000 (-0.1663)).
 * **Meaning:** Discharge the battery in hour 6 until charging in hour 2 reaches C_max. [hour 6 = 17:00-18:00] Net effect on the flows: buy more in hour 2, buy less in hour 6, charge more in hour 2, discharge more in hour 6.
 * **Value changes:** g_2: 2.7427 → 4.2500; g_6: 4.7600 → 3.3996; c_2: 3.4927 → 5.0000; d_6: 0.0000 → 1.3604; s_2: 14.4105 → 15.8425; s_3: 14.4105 → 15.8425; s_4: 12.9789 → 14.4109; s_5: 10.0000 → 11.4320; σsoc[2]: 5.5895 → 4.1575; σsoc[3]: 5.5895 → 4.1575; σsoc[4]: 7.0211 → 5.5891; σsoc[5]: 10.0000 → 8.5680; σcharge[2]: 1.5073 → 0.0000; σdischarge[6]: 5.0000 → 3.6396
 
@@ -681,15 +683,15 @@ R22 <- R22 - (20/19) R27
 R23 <- R23 - (20/19) R27
 R24 <- R24 - (20/19) R27
 R37 <- R37 - (1) R27
-z-row <- z-row - (-8827/72200) R27
+z-row <- z-row - (8827/72200) R27
 ```
 
 ### Iteration 18: g_1 enters, g_6 leaves
 
-* **Entering g_1** (index 1, c̄ = -8507/80000 (-0.1063)): smallest index among the negative reduced costs g_1 (#1): -0.1063, g_4 (#4): -0.1090, g_5 (#5): -0.0570, c_3 (#15): -0.1023.
+* **Entering g_1** (index 1, z_j − c_j = 8507/80000 (0.1063)): smallest index among the columns with z_j − c_j > 0: g_1 (#1): 0.1063, g_4 (#4): 0.1090, g_5 (#5): 0.0570, c_3 (#15): 0.1023.
 * **Leaving g_6** (row balance[6]): θ = 27197/7220 (3.7669) — unique minimum, no tie.
 * **Pivot element** ā = 361/400 (0.9025).
-* **z:** 3201399/1600000 (2.0009) → 2888563/1805000 (1.6003) EUR (Δz = c̄·θ = -231364879/577600000 (-0.4006)).
+* **z:** 3201399/1600000 (2.0009) → 2888563/1805000 (1.6003) EUR (Δz = −(z_j − c_j)·θ = -231364879/577600000 (-0.4006)).
 * **Meaning:** Buy grid energy in hour 1 until the grid purchase in hour 6 falls to 0. [hour 1 = 12:00-13:00] Net effect on the flows: buy more in hour 1, buy less in hour 6, charge more in hour 1, discharge more in hour 6.
 * **Value changes:** g_1: 0.0000 → 3.7669; g_6: 3.3996 → 0.0000; c_1: 1.1500 → 4.9169; d_6: 1.3604 → 4.7600; s_1: 11.0925 → 14.6711; s_2: 15.8425 → 19.4211; s_3: 15.8425 → 19.4211; s_4: 14.4109 → 17.9895; s_5: 11.4320 → 15.0105; σsoc[1]: 8.9075 → 5.3289; σsoc[2]: 4.1575 → 0.5789; σsoc[3]: 4.1575 → 0.5789; σsoc[4]: 5.5891 → 2.0105; σsoc[5]: 8.5680 → 4.9895; σcharge[1]: 3.8500 → 0.0831; σdischarge[6]: 3.6396 → 0.2400
 
@@ -721,32 +723,32 @@ R24 <- R24 - (19/20) R6
 R26 <- R26 - (1) R6
 R27 <- R27 - (-361/400) R6
 R37 <- R37 - (361/400) R6
-z-row <- z-row - (-8507/80000) R6
+z-row <- z-row - (8507/80000) R6
 ```
 
 ## 7. Optimality certificate
 
-After iteration 18 no nonbasic reduced cost is negative (minimum = 0.0040), so the basis is optimal for the minimization.
+After iteration 18 no nonbasic column has z_j − c_j > 0 (maximum = -0.0040), so the basis is optimal for the minimization.
 
-| nonbasic | final c̄ |
+| nonbasic | final z_j − c_j |
 |---|---|
-| g_4 | 0.0088 |
-| g_5 | 0.0608 |
-| g_6 | 0.1178 |
-| c_3 | 0.0040 |
-| c_4 | 0.0212 |
-| c_5 | 0.0212 |
-| c_6 | 0.0212 |
-| d_1 | 0.0212 |
-| d_2 | 0.0252 |
-| d_3 | 0.0172 |
-| σsolar[1] | 0.1960 |
-| σsolar[2] | 0.1920 |
-| σsolar[3] | 0.2000 |
-| σsolar[4] | 0.2172 |
-| σsolar[5] | 0.2172 |
-| σsolar[6] | 0.2172 |
-| σcharge[2] | 0.0040 |
+| g_4 | -0.0088 |
+| g_5 | -0.0608 |
+| g_6 | -0.1178 |
+| c_3 | -0.0040 |
+| c_4 | -0.0212 |
+| c_5 | -0.0212 |
+| c_6 | -0.0212 |
+| d_1 | -0.0212 |
+| d_2 | -0.0252 |
+| d_3 | -0.0172 |
+| σsolar[1] | -0.1960 |
+| σsolar[2] | -0.1920 |
+| σsolar[3] | -0.2000 |
+| σsolar[4] | -0.2172 |
+| σsolar[5] | -0.2172 |
+| σsolar[6] | -0.2172 |
+| σcharge[2] | -0.0040 |
 
 **Optimal solution** (exact where nonzero):
 
@@ -766,7 +768,7 @@ After iteration 18 no nonbasic reduced cost is negative (minimum = 0.0040), so t
 
 ## Appendix A — initial canonical tableau T2 (exact)
 
-Rows are labelled by their basic variable. The 37 basic columns form an identity matrix and are omitted; only the nonbasic columns and the RHS are shown. The last row is the reduced-cost (z) row; its RHS entry is z.
+Rows are labelled by their basic variable. The 37 basic columns form an identity matrix and are omitted; only the nonbasic columns and the RHS are shown. The last row is the z-row with the values z_j − c_j; its RHS entry is z.
 
 | basic | r_1 | r_2 | r_3 | r_4 | r_5 | r_6 | c_2 | c_3 | c_4 | c_5 | c_6 | d_1 | d_2 | d_3 | d_4 | d_5 | d_6 | RHS |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -807,7 +809,7 @@ Rows are labelled by their basic variable. The 37 basic columns form an identity
 | **σdischarge[4]** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 5 |
 | **σdischarge[5]** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 5 |
 | **σdischarge[6]** | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 5 |
-| **c̄ (z-row)** | -49/250 | -24/125 | -1/5 | -113/500 | -139/500 | -67/200 | -1/250 | 1/250 | 3/100 | 41/500 | 139/1000 | 1911/90250 | 1136/45125 | 31/1805 | -1593/180500 | -10979/180500 | -8507/72200 | z = 6894/625 |
+| **z_j − c_j (z-row)** | 49/250 | 24/125 | 1/5 | 113/500 | 139/500 | 67/200 | 1/250 | -1/250 | -3/100 | -41/500 | -139/1000 | -1911/90250 | -1136/45125 | -31/1805 | 1593/180500 | 10979/180500 | 8507/72200 | z = 6894/625 |
 
 ## Appendix B — final (optimal) tableau (4 decimals)
 
@@ -852,4 +854,4 @@ Same layout; basic columns (identity) omitted.
 | **σdischarge[4]** | -1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3.64 |
 | **σdischarge[5]** | 0 | -1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2.17 |
 | **σdischarge[6]** | 0 | 0 | -1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0.24 |
-| **c̄ (z-row)** | 0.0088 | 0.0608 | 0.1178 | 0.004 | 0.0212 | 0.0212 | 0.0212 | 0.0212 | 0.0252 | 0.0172 | 0.196 | 0.192 | 0.2 | 0.2172 | 0.2172 | 0.2172 | 0.004 | z = 1.60031 |
+| **z_j − c_j (z-row)** | -0.0088 | -0.0608 | -0.1178 | -0.004 | -0.0212 | -0.0212 | -0.0212 | -0.0212 | -0.0252 | -0.0172 | -0.196 | -0.192 | -0.2 | -0.2172 | -0.2172 | -0.2172 | -0.004 | z = 1.60031 |
