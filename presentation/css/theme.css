@@ -387,3 +387,50 @@ table.tab.classroom td { min-width: 46px; }
 .reveal #table-export tr.total td { font-weight: 600; border-top: 1px solid var(--muted); }
 .reveal #ext-caption { margin: 8px 0 12px; }
 .reveal .ext-wide { max-width: none; }
+
+/* ---------- starting basis: block matrices, group colours, proof stages ---------- */
+:root { --slack: #F08CC0; }
+.blk { border-collapse: separate; border-spacing: 0; font-size: 15px; }
+.reveal .blk th, .reveal .blk td { padding: 0 6px; height: 29px; border: 0; text-align: center; vertical-align: middle; font-weight: 400; white-space: nowrap; }
+.reveal .blk tbody th { text-align: right; color: var(--muted); font-size: 13px; padding-right: 12px; }
+.reveal .blk thead th { color: var(--muted); font-size: 15px; }
+.reveal .blk .bk { min-width: 50px; border-left: 1px solid var(--line); }
+.reveal .blk tbody .bk { border-top: 1px solid var(--line); }
+.reveal .blk .eq { text-align: left; padding: 0 26px 0 8px; font-size: 17px; }
+.reveal .blk thead .eq { font-size: 13px; }
+.reveal .blk .rhs { border-left: 1px solid var(--muted); padding-left: 14px; }
+.reveal .blk .last-eq { border-bottom: 1px solid var(--muted); }
+.blk-a { width: 100%; }
+.basis-low { display: grid; grid-template-columns: 1fr auto auto; gap: 28px; margin-top: 16px; align-items: start; }
+.basis-low p { margin-top: 0; }
+.legend-l { font-size: 13px; width: 165px; }
+.reveal .legend-l .katex-display { margin: 0 0 8px; text-align: left; }
+.reveal ul.picks { list-style: none; margin: 8px 0; padding: 0; }
+.reveal ul.picks li { display: grid; grid-template-columns: 170px 1fr 30px; gap: 8px; padding: 3px 0; margin: 0; }
+.reveal ul.picks li::before { content: none; }
+.reveal ul.picks i { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.basis-slide ul.picks .vg, .proof-slide .vg, .basis-slide.pk-g .blk .vg { color: var(--battery); }
+.basis-slide ul.picks .vs, .proof-slide .vs, .basis-slide.pk-s .blk .vs { color: var(--solar); }
+.basis-slide ul.picks .vc, .proof-slide .vc, .basis-slide.pk-c .blk .vc { color: var(--accent); }
+.basis-slide ul.picks .vk, .proof-slide .vk, .basis-slide.pk-k .blk .vk { color: var(--slack); }
+.reveal .basis-slide.pk-g .f-g, .reveal .proof-slide .f-g { background: rgba(61,214,140,.17); color: var(--battery); }
+.reveal .basis-slide.pk-s .f-s, .reveal .proof-slide .f-s { background: rgba(242,180,65,.17); color: var(--solar); }
+.reveal .basis-slide.pk-c .f-c, .reveal .proof-slide .f-c { background: rgba(60,198,232,.17); color: var(--accent); }
+.reveal .basis-slide.pk-k .f-k, .reveal .proof-slide .f-k { background: rgba(240,140,192,.15); color: var(--slack); }
+/* on the first slide a column of B appears only once its group is picked */
+.basis-slide [data-grow] .bk { visibility: hidden; }
+.basis-slide.pk-g [data-grow] .f-g, .basis-slide.pk-s [data-grow] .f-s, .basis-slide.pk-c [data-grow] .f-c, .basis-slide.pk-k [data-grow] .f-k { visibility: visible; }
+.reveal .blk .mark { box-shadow: inset 0 0 0 2px currentColor; font-weight: 600; }
+.stage-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+.stage { display: none; }
+.stage.active { display: block; }
+.stage-in { position: absolute; }
+.proof-cols { grid-template-columns: auto 1fr; gap: 44px; }
+.proof-slide .katex-display { text-align: left; margin: 6px 0; }
+.proof-slide .katex-display > .katex { text-align: left; }
+.proof-slide p { max-width: none; }
+.proof-pair { display: grid; grid-template-columns: auto 40px auto; gap: 20px; align-items: center; justify-content: start; margin: 8px 0 10px; }
+.proof-pair .blk th, .proof-pair .blk td { height: 27px; }
+.big-arrow { font-size: 28px; color: var(--muted); text-align: center; }
+.proof-ops p { margin: 0 0 6px; }
+.det-row { display: grid; grid-template-columns: auto 30px auto 1fr; gap: 16px; align-items: center; font-size: 15px; }

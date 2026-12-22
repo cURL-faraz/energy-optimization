@@ -310,52 +310,147 @@
   </aside>
 </section>
 
-<section data-section="Method" class="dense">
+<!-- ===================================================== STANDARD FORM + CLAIMED BASIS -->
+<section data-section="Method" class="dense basis-slide">
   <h2>Standard form and the starting basis</h2>
-  <div class="cols basis-cols">
+  <div data-block="A"></div>
+  <div class="basis-low">
     <div class="small">
-      <p>A slack \(\sigma \ge 0\) on each upper limit turns every row into an equality with right-hand side \(\ge 0\).
-        Six-hour model: <strong><span data-r="simplex.standard_form.m"></span> rows &times; <span data-r="simplex.standard_form.n"></span> columns</strong>, so a basis needs <span data-r="simplex.standard_form.m"></span> independent columns.</p>
-      <ol class="steps">
-        <li class="fragment"><strong>Battery rows</strong> (dynamics 1&ndash;6, terminal): \(s_1,\dots,s_6\) give the triangular block \(L\); \(s_6\) also reaches the terminal row.</li>
-        <li class="fragment"><strong>One more battery column:</strong> \(c_1\) enters dynamics 1 with \(-\eta_c\). Together: 7 independent columns for 7 rows.</li>
-        <li class="fragment"><strong>Grid and slacks:</strong> each \(g_t\) is a unit column in balance \(t\); each slack is a unit column in its own limit row.</li>
-        <li class="fragment"><strong>Not \(r_t\):</strong> \(A_{r_t} = A_{g_t} + A_{\sigma^r_t}\), a combination of two basic columns.</li>
-        <li class="fragment"><strong>Alternatives:</strong> any \(c_t\) or \(d_t\) also touches a dynamics row and could replace \(c_1\); independence must be checked for each choice.</li>
-      </ol>
+      <p>\(A\) has size \((6T+1)\times 9T\). For \(T=6\): <strong><span data-r="simplex.standard_form.m"></span> rows &times; <span data-r="simplex.standard_form.n"></span> columns</strong>, so we must choose <strong><span data-r="simplex.standard_form.m"></span> basic variables</strong>.</p>
+      <ul class="picks">
+        <li class="fragment" data-pick="g"><b class="vg">\(g_1,\dots,g_6\)</b><span>grid purchases</span><i>6</i></li>
+        <li class="fragment" data-pick="s"><b class="vs">\(s_1,\dots,s_6\)</b><span>stored energy</span><i>6</i></li>
+        <li class="fragment" data-pick="c"><b class="vc">\(c_1\)</b><span>one column of the \(c_t\) group</span><i>1</i></li>
+        <li class="fragment" data-pick="k"><b class="vk">\(\sigma^r_t,\sigma^s_t,\sigma^c_t,\sigma^d_t\)</b><span>all slacks</span><i>24</i></li>
+      </ul>
+      <p class="fragment claim small-claim"><strong>Claim:</strong> these \(6+6+1+24=37\) columns form an invertible \(B\). Proof on the next slide.
+        <button class="btn small-btn" type="button" id="bmat-toggle">Show all entries of B</button></p>
     </div>
-    <div>
-      <p class="caption">Basis \(B\): rows balance, dynamics, terminal, solar, capacity, charge, discharge; columns \(g,\ s,\ c_1,\ \sigma^r,\ \sigma^s,\ \sigma^c,\ \sigma^d\).</p>
-      <div class="bmat">\[
-      B=\left[\begin{array}{ccc|cccc}
-      I_6 & 0 & -e_1 & 0 & 0 & 0 & 0\\
-      0 & L & -\eta_c e_1 & 0 & 0 & 0 & 0\\
-      0 & e_6^{\top} & 0 & 0 & 0 & 0 & 0\\ \hline
-      0 & 0 & 0 & I_6 & 0 & 0 & 0\\
-      0 & I_6 & 0 & 0 & I_6 & 0 & 0\\
-      0 & 0 & e_1 & 0 & 0 & I_6 & 0\\
-      0 & 0 & 0 & 0 & 0 & 0 & I_6
-      \end{array}\right],\quad
-      L=\begin{bmatrix}1&&&\\-1&1&&\\&\ddots&\ddots&\\&&-1&1\end{bmatrix}
-      \]</div>
-      <button class="btn small-btn" type="button" id="bmat-toggle">Show all <span data-r="simplex.standard_form.m"></span>&times;<span data-r="simplex.standard_form.m"></span> entries</button>
-      <h4 class="det-h">Invertible: \(\det B \neq 0\)</h4>
-      <ol class="steps tight">
-        <li>Each slack and each \(g_t\) column has a single nonzero (a 1); expanding along them leaves
-          \(H=\begin{bmatrix}L&-\eta_c e_1\\ e_6^{\top}&0\end{bmatrix}\).</li>
-        <li>Row operation \(R_{\text{term}} \leftarrow R_{\text{term}} - \sum_t R_{\text{dyn},t}\) (determinant unchanged): the \(s\)-part becomes 0, the \(c_1\) entry becomes \(\eta_c\).</li>
-        <li>Now block triangular: \(\det H = \eta_c \det L = \eta_c\), since \(L\) is triangular with unit diagonal.</li>
-      </ol>
-      <p class="claim small-claim">\(\det B = \eta_c = 0.95\) (up to sign with the row/column order; exact in code: <span data-r="simplex.initial_basis.basis_determinant_exact"></span>). Invertible, although the basic solution is degenerate.</p>
-    </div>
+    <div data-block="B" data-grow="1"></div>
+    <div class="legend-l">\[L=\begin{bmatrix}1&&&\\-1&1&&\\&\ddots&\ddots&\\&&-1&1\end{bmatrix}\]<p class="caption">\(e_i\): unit column, 1 in row \(i\). Empty = 0.</p><p class="caption">\(t=1\): \(s_0=S_0\) is known and moves to the RHS.</p><p class="caption">In the capacity row, \(B\) is the battery capacity, not the basis matrix.</p></div>
   </div>
   <div class="bmat-full scroll" id="bmat-full" hidden></div>
   <aside class="notes">
-    We build the basis the natural way, no artificial variables. Start with the battery rows: the storage variables give a triangular block,
-    and c_1 supplies the seventh independent column. Grid purchases and slacks are unit columns. Solar r_t is excluded because its column is
-    g_t's column plus the solar slack's column. Other c_t or d_t could replace c_1 but each choice must be checked.
-    Determinant: expand along the single-entry columns, one row operation, triangular block: det B = eta_c = 0.95. Invertible even though c_1 = 0 makes it degenerate.
-    (Big M with artificials would also start from B = I, but needs extra pivots to remove 13 artificials.)
+    These are all constraints of the six-hour model as equations; each upper limit has its own slack. For t = 1, s_0 is the known value S_0, so it moves to the right-hand side.
+    The table lines each equation up with its row of A. Press next to pick the groups one by one: g, s, one column c_1 from the c group, and all slacks.
+    Each pick is coloured in the equations and in A, and its columns appear in B. Total 6 + 6 + 1 + 24 = 37. Next we prove that B is invertible.
+  </aside>
+</section>
+
+<!-- ===================================================== PROOF: B IS INVERTIBLE -->
+<section data-section="Method" class="dense proof-slide">
+  <h2>Why this basis is invertible</h2>
+  <div class="stage-tabs"></div>
+  <div class="stages">
+
+    <div class="stage" data-title="1. Battery rows">
+      <p class="small ext-wide"><strong>Definition.</strong> Rows \(R_1,\dots,R_m\) are linearly independent if \(\sum_i k_i R_i = 0\) is possible only with \(k_1=\dots=k_m=0\).</p>
+      <div class="cols proof-cols">
+        <div>
+          \[\begin{array}{r|cccccc|c|c}
+           & \htmlClass{vs}{s_1} & \htmlClass{vs}{s_2} & \htmlClass{vs}{s_3} & \htmlClass{vs}{s_4} & \htmlClass{vs}{s_5} & \htmlClass{vs}{s_6} & \htmlClass{vc}{c_j} & d_j\\ \hline
+          k_1\;(\text{dyn }1) & 1&&&&&& -\eta_c & 1/\eta_d\\
+          k_2\;(\text{dyn }2) & -1&1&&&&&&\\
+          k_3\;(\text{dyn }3) & &-1&1&&&&&\\
+          k_4\;(\text{dyn }4) & &&-1&1&&&&\\
+          k_5\;(\text{dyn }5) & &&&-1&1&&&\\
+          k_6\;(\text{dyn }6) & &&&&-1&1&&\\ \hline
+          k_7\;(\text{terminal}) & &&&&&1&&
+          \end{array}\]
+          <p class="caption">The 7 battery rows. Drawn for \(j=1\); for another hour \(j\), the entries \(-\eta_c\) and \(1/\eta_d\) sit in row \(j\). Empty = 0.</p>
+        </div>
+        <div class="small stack">
+          <p>Set \(\sum_{i=1}^{7} k_i R_i = 0\) and read it column by column:</p>
+          <p class="fragment">Column \(s_t,\ t=1,\dots,5\): \(\;k_t - k_{t+1} = 0 \;\Rightarrow\; k_1=\dots=k_6\)</p>
+          <p class="fragment">Column \(s_6\): \(\;k_6 + k_7 = 0 \;\Rightarrow\; k_7=-k_6\)</p>
+          <p class="fragment">Column \(c_j\): \(\;-\eta_c\,k_j = 0 \;\Rightarrow\; k_j = 0\), since \(\eta_c\neq 0\)</p>
+          <p class="fragment claim small-claim">One \(k_j\) is zero, so all are: \(k_1=\dots=k_7=0\). The battery rows are <strong>independent</strong>.</p>
+          <p class="fragment"><strong>\(d_j\) behaves the same:</strong> its column gives \(\tfrac{1}{\eta_d}k_j=0 \Rightarrow k_j=0\). Any single \(c_j\) or \(d_j\) works; we take \(c_1\).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" data-title="2. All 37 rows">
+      <span class="fragment stage-in"></span>
+      <div class="cols proof-cols">
+        <div data-block="B" data-mark="unique"></div>
+        <div class="small stack">
+          <p>Now combine <strong>all 37 rows</strong> of \(B\): \(\ \sum_{i=1}^{37} k_i R_i = 0\).</p>
+          <p class="fragment">Column \(g_t\) has one nonzero entry: a 1 in balance row \(t\). So the coefficient of balance row \(t\) is 0.</p>
+          <p class="fragment">Each slack column has one nonzero entry: a 1 in its own limit row. So the coefficients of all 24 limit rows are 0.</p>
+          <p class="fragment">Only the 7 battery rows are left, and step 1 showed that their coefficients are 0 too.</p>
+          <p class="fragment claim small-claim">All 37 rows are independent: \(B\) is square with full rank \(37\), so \(B^{-1}\) <strong>exists</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" data-title="3. det B: clear the blocks">
+      <span class="fragment stage-in"></span>
+      <p class="small ext-wide">Check with the determinant. Adding a multiple of one row to another does not change \(\det B\), so we use the battery rows to clear the other rows.</p>
+      <div class="proof-pair">
+        <div><div data-block="B" data-mark="targets"></div></div>
+        <div class="big-arrow">&rarr;</div>
+        <div class="fragment" data-with="cleared"><div data-block="Bc"></div></div>
+      </div>
+      <div class="cols two small proof-ops">
+        <div>
+          <p class="fragment">\(P = R_{\text{term}}-\sum_{t=1}^{6}R_{\text{dyn},t}\) &nbsp;has a single entry: \(\eta_c\) in column \(\htmlClass{vc}{c_1}\).</p>
+          <p class="fragment">\(R_{\text{bal},1} \leftarrow R_{\text{bal},1}+\tfrac{1}{\eta_c}P\) &nbsp;turns \(-e_1\) into 0.<br>\(R_{\text{charge},1} \leftarrow R_{\text{charge},1}-\tfrac{1}{\eta_c}P\) &nbsp;turns \(e_1\) into 0.</p>
+        </div>
+        <div>
+          <p class="fragment">\(U_t = R_{\text{term}}-\sum_{i=t+1}^{6}R_{\text{dyn},i}\) &nbsp;has a single entry: 1 in column \(\htmlClass{vs}{s_t}\).</p>
+          <p class="fragment" data-key="cleared">\(R_{\text{cap},t} \leftarrow R_{\text{cap},t}-U_t\) for \(t=1,\dots,6\) &nbsp;turns \(I_6\) into 0.</p>
+        </div>
+      </div>
+      <p class="fragment claim small-claim ext-wide">Expand along the \(g\) columns and the slack rows (a single 1 each, on the diagonal): \(\ \det B=\det H,\quad H=\begin{bmatrix}L&-\eta_c e_1\\ e_6^{\top}&0\end{bmatrix}\)</p>
+    </div>
+
+    <div class="stage" data-title="4. det H">
+      <span class="fragment stage-in"></span>
+      <div class="det-row">
+        <div>\[H=\left[\begin{array}{cccccc|c}1&&&&&&-\eta_c\\-1&1&&&&&\\&-1&1&&&&\\&&-1&1&&&\\&&&-1&1&&\\&&&&-1&1&\\ \hline &&&&&1&0\end{array}\right]\]</div>
+        <div class="big-arrow">&rarr;</div>
+        <div class="fragment" data-with="h2">\[\left[\begin{array}{cccccc|c}1&&&&&&0\\-1&1&&&&&\\&-1&1&&&&\\&&-1&1&&&\\&&&-1&1&&\\&&&&-1&1&\\ \hline &&&&&0&\htmlClass{vc}{\eta_c}\end{array}\right]\]</div>
+        <div class="small stack">
+          <p class="fragment"><strong>a)</strong> \(R_{\text{term}} \leftarrow R_{\text{term}}-\sum_t R_{\text{dyn},t}\): the 1 becomes 0, the 0 becomes \(\eta_c\).</p>
+          <p class="fragment" data-key="h2"><strong>b)</strong> \(R_{\text{dyn},1} \leftarrow R_{\text{dyn},1}+R_{\text{term}}\): \(-\eta_c\) becomes 0.</p>
+        </div>
+      </div>
+      <p class="fragment small ext-wide"><strong>c)</strong> Column \(\htmlClass{vc}{c_1}\) now has one entry, \(\eta_c\), on the diagonal. Expanding along it leaves the triangular block: \(\ \det H=\eta_c\cdot\det L\)</p>
+      <div class="fragment small ext-wide">
+        <p><strong>d)</strong> The last column of \(L\) has one entry, a 1 at the bottom. Remove the last row and column, and repeat from bottom to top:</p>
+        \[\det\underbrace{\begin{bmatrix}1&&&&&\\-1&1&&&&\\&-1&1&&&\\&&-1&1&&\\&&&-1&1&\\&&&&-1&1\end{bmatrix}}_{6\times 6}
+        =1\cdot\det\underbrace{\begin{bmatrix}1&&&&\\-1&1&&&\\&-1&1&&\\&&-1&1&\\&&&-1&1\end{bmatrix}}_{5\times 5}
+        =\;\cdots\;=\det\begin{bmatrix}1&0\\-1&1\end{bmatrix}=1\]
+      </div>
+      <p class="fragment claim small-claim ext-wide">\(\det B=\det H=\eta_c\cdot 1=\eta_c=0.95\neq 0\). This agrees exactly with the determinant computed by the code (<span data-r="simplex.initial_basis.basis_determinant_exact"></span>).</p>
+    </div>
+
+    <div class="stage" data-title="5. What about r?">
+      <span class="fragment stage-in"></span>
+      <p class="ext-wide">Could \(r_t\) take the place of \(\htmlClass{vc}{c_1}\)? Solar appears in two equations: balance \(t\) and solar limit \(t\).</p>
+      <div class="cols proof-cols">
+        <div>
+          \[\begin{array}{r}\text{balance }t\\ \text{battery rows}\\ \text{solar }t\\ \text{other rows}\end{array}\;
+          \underbrace{\begin{bmatrix}1\\0\\1\\0\end{bmatrix}}_{r_t}
+          =\underbrace{\begin{bmatrix}1\\0\\0\\0\end{bmatrix}}_{\htmlClass{vg}{g_t}}
+          +\underbrace{\begin{bmatrix}0\\0\\1\\0\end{bmatrix}}_{\htmlClass{vk}{\sigma^r_t}}\]
+        </div>
+        <div class="stack small">
+          <p class="fragment">\(A_{r_t}=A_{\htmlClass{vg}{g_t}}+A_{\htmlClass{vk}{\sigma^r_t}}\): &nbsp;the column of \(r_t\) is a linear combination of two columns that are already in the basis.</p>
+          <p class="fragment">So \(A_{r_t}-A_{g_t}-A_{\sigma^r_t}=0\) with nonzero coefficients: the 37 columns would be dependent and the determinant would be 0.</p>
+          <p class="fragment claim small-claim">\(r_t\) cannot replace \(c_1\). The seventh battery row needs a variable that enters the battery dynamics: a \(c_j\) or a \(d_j\).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    Five steps; press next to go through them, or click a step title to jump.
+    1. Definition of independence on the seven battery rows. The s columns force all coefficients to be equal, the c_j column forces one of them to zero, so all are zero. d_j works the same way.
+    2. Balance and limit rows each own a 1 that no other row has in that column, so their coefficients are zero. Only the battery rows remain, already done. Full rank, invertible.
+    3. Determinant as a second check. P is the terminal row minus all dynamics rows; U_t is the terminal row minus the dynamics rows after t. They clear everything outside the diagonal blocks.
+    4. One more use of P makes the c_1 column a single eta_c. L is triangular with ones, so det B = eta_c = 0.95.
+    5. r_t is g_t plus its solar slack, so it cannot be used.
   </aside>
 </section>
 
@@ -795,6 +890,7 @@
 <script src="js/format.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/simplex-viewer.js"></script>
+<script src="js/basis-proof.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

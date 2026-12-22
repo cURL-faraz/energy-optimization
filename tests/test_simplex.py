@@ -6,7 +6,7 @@ from scipy.optimize import linprog
 
 from src.data import build_6h
 from src.model import build_model
-from src.simplex import run_six_hour_demo
+from src.simplex import exact_det, exact_rank, run_six_hour_demo
 
 
 @pytest.fixture(scope="module")
@@ -62,3 +62,52 @@ def test_exact_optimum_equals_highs(demo, model6):
     z_exact = Fraction(demo["optimal_objective_exact"])
     assert abs(float(z_exact) - res.fun) <= 1e-9 * max(1.0, abs(res.fun))
     assert demo["objective_agrees_with_highs"]
+
+
+def test_invertibility_proof_steps(demo):
+    """The row operations and claims shown on the slide "Why this basis is invertible"."""
+    ib = demo["initial_basis"]
+    B = [[Fraction(v) for v in row] for row in ib["basis_matrix"]]
+    n, eta = 37, Fraction(19, 20)
+    # rows: balance 0-5, dynamics 6-11, terminal 12, solar 13-18, capacity 19-24, charge 25-30, discharge 31-36
+    # columns: g 0-5, s 6-11, c_1 12, slacks 13-36
+    def add(a, b, k):
+        return [x + k * y for x, y in zip(a, b)]
+
+    def unit(j, v=1):
+        return [Fraction(v) if i == j else Fraction(0) for i in range(n)]
+
+    def term_minus_dynamics(first):
+        row = B[12]
+        for i in range(first, 7):
+            row = add(row, B[5 + i], -1)
+        return row
+
+    P = term_minus_dynamics(1)
+    assert P == unit(12, eta)
+    M = [row[:] for row in B]
+    M[0], M[25] = add(M[0], P, 1 / eta), add(M[25], P, -1 / eta)
+    for t in range(1, 7):
+        U = term_minus_dynamics(t + 1)
+        assert U == unit(5 + t)
+        M[18 + t] = add(M[18 + t], U, -1)
+    for i in range(n):                                   # block diagonal: I, H, I
+        for j in range(n):
+            if not (6 <= i < 13 and 6 <= j < 13):
+                assert M[i][j] == (i == j)
+    H = [row[6:13] for row in B[6:13]]
+    L = [row[:6] for row in H[:6]]
+    assert exact_det(L) == 1
+    assert exact_det(H) == exact_det(M) == exact_det(B) == eta
+
+
+def test_basis_alternatives_for_c1(model6):
+    """Any c_j or d_j can be the seventh battery column; r_t cannot."""
+    from src.simplex import standard_form
+    A, _, _, cols, _ = standard_form(model6)
+    fixed = [j for j, c in enumerate(cols) if c[0] in "gsσ"]
+    assert len(fixed) == 36
+    for j, name in enumerate(cols):
+        if name[0] in "cdr":
+            rank = exact_rank([[row[k] for k in fixed + [j]] for row in A])
+            assert rank == (36 if name[0] == "r" else 37), name

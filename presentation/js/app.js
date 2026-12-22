@@ -274,13 +274,16 @@
     var D = derived();
     fillBindings(D);
     table6h(); table24h(); solarExport(); tableValidation(); tableXB(); tableRC0(); basisChecks(); basisMatrixFull(); codeSlide();
+    window.BASIS_PROOF.build();
     window.SIMPLEX_VIEWER.build(document.getElementById('simplex-nav'));
     window.CHARTS.titleSpark(document.getElementById('title-spark'));
 
     renderMathInElement(document.querySelector('.reveal .slides'), {
       delimiters: [{ left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }],
       ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-      throwOnError: false
+      throwOnError: false,
+      trust: function (c) { return c.command === '\\htmlClass'; },
+      strict: function (code) { return code === 'htmlExtension' ? 'ignore' : 'warn'; }
     });
 
     document.querySelectorAll('.reveal .slides > section').forEach(function (s) {
@@ -298,6 +301,7 @@
       sectionIndicator(Reveal.getCurrentSlide());
       chartsFor(Reveal.getCurrentSlide());
     });
+    window.BASIS_PROOF.start();
     Reveal.on('slidechanged', function (e) { sectionIndicator(e.currentSlide); chartsFor(e.currentSlide); });
     Reveal.on('resize', function () { chartsFor(Reveal.getCurrentSlide()); });
   }
