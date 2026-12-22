@@ -722,34 +722,13 @@
 
 <!-- ===================================================== 17a IMPLEMENTATION -->
 <section data-section="Implementation">
-  <h2>From code to slides</h2>
-  <div class="pipeline">
-    <div><b>src/data.py</b><span>synthetic inputs, CSV</span></div>
-    <div><b>src/model.py</b><span>builds \(c, A_{eq}, A_{ub}, b\)</span></div>
-    <div><b>src/solve.py</b><span>HiGHS ds / ipm</span></div>
-    <div><b>src/simplex.py</b><span>exact tableau, Bland</span></div>
-    <div class="out"><b>run_all.py</b><span>validates and exports <code>results.js</code></span></div>
-  </div>
-  <div class="cols two">
-    <div>
-      <h3>Why the code lives in the repository</h3>
-      <ul class="small">
-        <li>One model builder feeds both the solver and the hand simplex: they solve the same LP.</li>
-        <li>Anyone can rerun <code>python run_all.py</code> and reproduce every number.</li>
-        <li>Tests (<code>pytest</code>) check feasibility, solver agreement and validation.</li>
-      </ul>
-    </div>
-    <div>
-      <h3>How this deck gets its numbers</h3>
-      <ul class="small">
-        <li><code>run_all.py</code> writes <code>js/data/results.js</code>; the slides read <code>window.RESULTS</code>.</li>
-        <li>Code excerpts are cut from the source at <code># [snippet:&hellip;]</code> markers into <code>code_snippets.js</code>.</li>
-        <li>No result is typed into the slides.</li>
-      </ul>
-    </div>
-  </div>
+  <h2>Code pipeline: from data to verified results</h2>
+  <div id="code-pipeline"></div>
   <aside class="notes">
-    The presentation is a view on the computation. If the data or the model change, rerun one script and the slides update.
+    Walk along the top row: data, model, solve, analysis, export and report. run_all.py is the frame around them: it only coordinates.
+    simplex.py is a separate branch for the six-hour model. Click a module for its responsibility; click it again, or Overview, to come back.
+    HiGHS is the solver software; SciPy's linprog is the interface. The 24-hour model is solved with highs-ds and cross-checked with highs-ipm.
+    The six-hour model is solved by our own exact tableau simplex and checked against highs-ds. The next slide shows the code itself.
   </aside>
 </section>
 
@@ -932,6 +911,7 @@
 <script src="js/charts.js"></script>
 <script src="js/simplex-viewer.js"></script>
 <script src="js/basis-proof.js"></script>
+<script src="js/pipeline.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

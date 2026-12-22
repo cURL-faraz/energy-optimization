@@ -234,6 +234,7 @@
     fillBindings(D);
     table6h(); table24h(); solarExport(); tableValidation(); basisMatrixFull(); codeSlide();
     window.BASIS_PROOF.build();
+    window.PIPELINE.build();
     window.SIMPLEX_VIEWER.build(document.getElementById('simplex-nav'));
     window.CHARTS.titleSpark(document.getElementById('title-spark'));
 
